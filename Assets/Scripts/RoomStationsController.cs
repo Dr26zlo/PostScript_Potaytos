@@ -15,6 +15,7 @@ public sealed class RoomStationsController : MonoBehaviour
     private Transform room, focus;
     private GameObject panel, shade;
     private readonly List<Transform> cards = new List<Transform>();
+    private readonly List<Canvas> cardTitles = new List<Canvas>();
     private readonly List<Vector3> rests = new List<Vector3>();
     private AudioSource audioSource;
     private AudioClip paperSound;
@@ -152,12 +153,54 @@ public sealed class RoomStationsController : MonoBehaviour
             Transform card = Instantiate(sample.gameObject, sample.parent).transform;
             card.name = "Карточка " + (i + 1); card.gameObject.SetActive(true);
             card.localPosition = sample.localPosition + new Vector3((i % 3 - 1) * .055f, i * .38f, 0);
-            card.GetComponent<SpriteRenderer>().sortingOrder = 105 - i;
+            var paper = card.GetComponent<SpriteRenderer>();
+            // Keep a separate sorting slot for each sheet and its ink. The next
+            // sheet in front must cover both the paper and title behind it.
+            paper.sortingOrder = 120 - i * 4;
+            if (documents != null)
+            {
+                Canvas title = AddCardTitle(card, paper, documents[page * 4 + i].title);
+                title.enabled = i == 0;
+                cardTitles.Add(title);
+            }
             cards.Add(card); rests.Add(card.localPosition);
             if(documents!=null)card.name+=" — "+documents[page*4+i].title;
         }
         Transform front = Find("Архив — передняя стенка");
         if (front != null) front.GetComponent<SpriteRenderer>().sortingOrder = 150;
+    }
+    private static Canvas AddCardTitle(Transform card, SpriteRenderer paper, string title)
+    {
+        Bounds bounds = paper.sprite.bounds;
+        var canvasObject = new GameObject("Заголовок карточки", typeof(RectTransform), typeof(Canvas));
+        canvasObject.transform.SetParent(card, false);
+        var rect = (RectTransform)canvasObject.transform;
+        rect.localPosition = new Vector3(bounds.center.x, bounds.max.y - 2.2f, -.01f);
+        rect.localScale = Vector3.one * .01f;
+        rect.sizeDelta = new Vector2(bounds.size.x * 84f, 125f);
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.overrideSorting = true;
+        canvas.sortingLayerID = paper.sortingLayerID;
+        canvas.sortingOrder = paper.sortingOrder + 1;
+
+        var inkObject = new GameObject("Текст заголовка", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        inkObject.transform.SetParent(canvasObject.transform, false);
+        var inkRect = (RectTransform)inkObject.transform;
+        inkRect.anchorMin = Vector2.zero;
+        inkRect.anchorMax = Vector2.one;
+        inkRect.offsetMin = inkRect.offsetMax = Vector2.zero;
+        Text ink = inkObject.GetComponent<Text>();
+        ink.font = Resources.Load<Font>("Typewriter/Ink-Bold") ?? RoomReadableUi.Font;
+        ink.text = title;
+        ink.fontSize = 50;
+        ink.fontStyle = FontStyle.Bold;
+        ink.alignment = TextAnchor.UpperCenter;
+        ink.horizontalOverflow = HorizontalWrapMode.Wrap;
+        ink.verticalOverflow = VerticalWrapMode.Truncate;
+        ink.color = RoomReadableUi.Ink;
+        ink.raycastTarget = false;
+        return canvas;
     }
     private void HoverCards(Vector3 world)
     {
@@ -173,6 +216,8 @@ public sealed class RoomStationsController : MonoBehaviour
         if (candidate < 0 && selected >= 0 && cards[selected].GetComponent<SpriteRenderer>().bounds.Contains(world)) candidate = selected;
         if (candidate != selected && candidate >= 0 && paperSound != null) audioSource.PlayOneShot(paperSound, .5f);
         selected = candidate;
+        for (int i = 0; i < cardTitles.Count; i++)
+            cardTitles[i].enabled = i == (selected < 0 ? 0 : selected);
         for (int i = 0; i < cards.Count; i++)
             cards[i].localPosition = Vector3.Lerp(cards[i].localPosition, rests[i] + Vector3.up * (i == selected ? 1.8f : 0), Time.deltaTime * 10);
     }
@@ -195,7 +240,7 @@ public sealed class RoomStationsController : MonoBehaviour
         if (shade != null) { Sprite sprite = shade.GetComponent<SpriteRenderer>().sprite; Destroy(sprite.texture); Destroy(sprite); Destroy(shade); }
         if (movement.CurrentFocus == focus) movement.ResetZoom();
         if (focus != null) Destroy(focus.gameObject);
-        cards.Clear(); rests.Clear(); selected = -1;
+        cards.Clear(); cardTitles.Clear(); rests.Clear(); selected = -1;
     }
     private void ChangePage(int delta)
     {
@@ -216,18 +261,6 @@ public sealed class RoomStationsController : MonoBehaviour
         Rect caption = new Rect(16, Screen.height - 56 * Scale, Mathf.Min(Screen.width - 32, 580 * Scale), 42 * Scale);
         RoomReadableUi.DrawPaper(paper, caption);
         GUI.Label(caption, title, label);
-        if(documents!=null)
-        {
-            var textStyle=RoomReadableUi.PaperLabel(Mathf.RoundToInt(21*Scale),FontStyle.Bold);textStyle.alignment=TextAnchor.MiddleCenter;textStyle.wordWrap=true;
-            for(int i=0;i<cards.Count;i++)
-            {
-                var card=cards[i];var bounds=card.GetComponent<SpriteRenderer>().sprite.bounds;
-                Vector3 top=cam.WorldToViewportPoint(card.TransformPoint(new Vector3(bounds.center.x,bounds.max.y-.22f,0)));
-                string text=documents[page*4+i].title;
-                GUI.Label(new Rect(top.x*Screen.width-210*Scale,(1-top.y)*Screen.height,420*Scale,55*Scale),text,textStyle);
-
-            }
-        }
         if(documents!=null&&documents.Length>4)
         {
             if(RoomReadableUi.PaperButton(new Rect(Screen.width-300*Scale,20,130*Scale,42*Scale),"← Назад"))ChangePage(-1);

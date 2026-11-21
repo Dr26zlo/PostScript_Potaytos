@@ -17,8 +17,9 @@ public static class DemoQa
  static DemoQa(){EditorApplication.update+=Tick;}
  public static void IntroCapture(){Run();SessionState.SetBool("Postcript.IntroOnly",true);}
  public static void ArchiveCapture(){Run();SessionState.SetBool("Postcript.ArchiveOnly",true);}
+ public static void MemoryCapture(){Run();SessionState.SetBool("Postcript.MemoryOnly",true);}
  public static void Capture(){Run();SessionState.SetBool("Postcript.CaptureOnly",true);}
- public static void Run(){SessionState.SetBool("Postcript.ArchiveOnly",false);SessionState.SetBool("Postcript.IntroOnly",false);SetView(1280,720);SessionState.SetBool("Postcript.CaptureOnly",false);File.WriteAllText("/tmp/postcript-qa.txt", "Revision 21-11: runtime QA (method-driven, physical gestures checked separately)\n");SessionState.SetBool("Postcript.QaQuit",false);PlayerSettings.runInBackground=true;Application.runInBackground=true;Environment.SetEnvironmentVariable("POSTCRIPT_QA","1");SessionState.SetBool("Postcript.Qa",true);route=0;start=EditorApplication.timeSinceStartup;EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");EditorApplication.EnterPlaymode();}
+ public static void Run(){SessionState.SetBool("Postcript.ArchiveOnly",false);SessionState.SetBool("Postcript.MemoryOnly",false);SessionState.SetBool("Postcript.IntroOnly",false);SetView(1280,720);SessionState.SetBool("Postcript.CaptureOnly",false);File.WriteAllText("/tmp/postcript-qa.txt", "Revision 21-11: runtime QA (method-driven, physical gestures checked separately)\n");SessionState.SetBool("Postcript.QaQuit",false);PlayerSettings.runInBackground=true;Application.runInBackground=true;Environment.SetEnvironmentVariable("POSTCRIPT_QA","1");SessionState.SetBool("Postcript.Qa",true);route=0;start=EditorApplication.timeSinceStartup;EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");EditorApplication.EnterPlaymode();}
  static object Get(object o,string name)=>o.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(o);
  static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Invoke(o,args);
  static void Assert(bool test,string why){if(!test)throw new Exception(why);}
@@ -35,6 +36,17 @@ public static class DemoQa
    if(last<holdUntil)return;
    if(start==0)start=last;if(last-start>600)throw new Exception("Route timed out "+route+" mode="+d.Mode+" step="+d.Step);
    var runner=UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+   if(SessionState.GetBool("Postcript.MemoryOnly",false)){
+    var view=UnityEngine.Object.FindObjectOfType<DemoMemoryView>();
+    if(!view.IsOpen){typeof(DemoDirector).GetProperty("Mode").GetSetMethod(true).Invoke(d,new object[]{"memory"});view.Open(d.Content.puzzles.First(p=>p.mode=="memory"),()=>{});holdUntil=last+1;return;}
+    var state=Get(view,"state");var pieces=(IList)Get(state,"pieces");var junk=(IList)Get(state,"junk");
+    var positions=new List<Vector2>();
+    for(int i=0;i<pieces.Count;i++){var rect=(Rect)Get(pieces[i],"rect");positions.Add(rect.center);Assert((bool)Call(view,"Allowed",i,false,Vector2.zero),"Scattered fragment outside memory mask");}
+    for(int i=0;i<junk.Count;i++){var rect=(Rect)Get(junk[i],"rect");positions.Add(rect.center);Assert((bool)Call(view,"Allowed",i,true,Vector2.zero),"Scattered object outside memory mask");}
+    Assert(positions.Max(p=>p.x)-positions.Min(p=>p.x)>450&&positions.Max(p=>p.y)-positions.Min(p=>p.y)>200,"Memory objects remain in a central pile");
+    ScreenCapture.CaptureScreenshot("/tmp/postcript-memory-scattered.png");Log("Memory fragments and props scatter across the oval and remain draggable inside the mask");
+    SessionState.SetBool("Postcript.Qa",false);SessionState.SetBool("Postcript.QaQuit",true);SessionState.SetInt("Postcript.QaExit",0);EditorApplication.ExitPlaymode();return;
+   }
    if(d.Mode=="welcome"){
     var stations=RoomStationsController.Instance;var room=(Transform)Get(stations,"room");if(room==null)return;
     File.WriteAllLines("/tmp/postcript-room-sprites.txt",room.GetComponentsInChildren<SpriteRenderer>().Select(r=>r.name+" | "+(r.sprite!=null?r.sprite.name:"")+" | "+room.InverseTransformPoint(r.bounds.center)+" | "+r.bounds.size));
@@ -52,7 +64,12 @@ public static class DemoQa
     else{d.OpenJournal();Assert(d.Mode=="room","Board bypasses archive tutorial");d.OpenArchive();Assert(d.Mode=="archive","Archive not opened");}
     Log("Tutorial "+stage+" waits for world interaction, no guest before close");return;
    }
-   if(d.Mode=="journal"||d.Mode=="archive"){if(d.Mode=="archive"){var move=d.GetComponent<CameraMovement>();if(move.CurrentFocus!=null&&!move.HasReachedFocus(move.CurrentFocus))return;}string key=d.Mode+":"+route+":"+d.Step;if(captures.Add(key)){ScreenCapture.CaptureScreenshot("/tmp/postcript-"+d.Mode+"-"+route+"-"+d.Step+".png");holdUntil=last+.6;return;}if(d.Mode=="archive")
+   if(d.Mode=="journal"||d.Mode=="archive"){if(d.Mode=="archive"){
+    if(SessionState.GetBool("Postcript.ArchiveOnly",false)&&verified.Add("archive-four-card-preview")){
+     var station=RoomStationsController.Instance;station.Hide();station.ShowArchive(d.Content.documents.Where(x=>x.storage=="archive").Take(4).ToArray());holdUntil=last+.5;return;
+    }
+    var move=d.GetComponent<CameraMovement>();if(move.CurrentFocus!=null&&!move.HasReachedFocus(move.CurrentFocus))return;
+   }string key=d.Mode+":"+route+":"+d.Step;if(captures.Add(key)){ScreenCapture.CaptureScreenshot("/tmp/postcript-"+d.Mode+"-"+route+"-"+d.Step+".png");holdUntil=last+.6;return;}if(d.Mode=="archive")
     {
      Assert(d.Content.documents.First(x=>x.id=="archive_rules").storage=="archive","Rules missing archive storage");
      var rules=d.Content.documents.First(x=>x.id=="archive_rules").text;Assert(rules.StartsWith("1. ")&&rules.Contains("7. "),"Rules not numbered");
@@ -60,6 +77,20 @@ public static class DemoQa
      if(verified.Add("archive-cards:"+route+":"+d.Step))
      {
       var cards=(IList)Get(stations,"cards");Assert(cards.Count>0,"No liftable documents");
+      if(SessionState.GetBool("Postcript.ArchiveOnly",false))Assert(cards.Count==4,"Four-card layer check incomplete");
+      for(int i=0;i<cards.Count;i++){
+       var sheet=(Transform)cards[i];var paper=sheet.GetComponent<SpriteRenderer>();
+       var canvas=sheet.GetComponentInChildren<Canvas>();Assert(canvas!=null,"Card title has no world canvas");
+       Assert(canvas.sortingLayerID==paper.sortingLayerID&&canvas.sortingOrder==paper.sortingOrder+1,"Card title is outside its paper layer");
+       if(i>0){var front=((Transform)cards[i-1]).GetComponent<SpriteRenderer>();Assert(canvas.sortingOrder<front.sortingOrder,"Rear title draws over front paper");}
+       var ink=canvas.GetComponentInChildren<UnityEngine.UI.Text>();Assert(ink!=null&&ink.font!=null&&ink.fontStyle==FontStyle.Bold,"Card title font is not bold");
+      }
+      if(cards.Count>1){
+       var rear=(Transform)cards[cards.Count-1];var rearBounds=rear.GetComponent<SpriteRenderer>().sprite.bounds;
+       Call(stations,"HoverCards",rear.TransformPoint(new Vector3(rearBounds.center.x,rearBounds.max.y-.1f,0)));
+       Assert((int)Get(stations,"selected")==cards.Count-1,"Rear sheet cannot be selected");
+       for(int i=0;i<cards.Count;i++)Assert(((Transform)cards[i]).GetComponentInChildren<Canvas>().enabled==(i==cards.Count-1),"Stack titles overlap after lifting rear sheet");
+      }
       var card=(Transform)cards[0];Assert(card.name.Contains("Правила")||card.name.Contains(" — "),"Card title absent");
       var room=(Transform)Get(stations,"room");Assert(stations.HitsArchive(room.TransformPoint(new Vector3(11,-7,0))),"Archive silhouette misses tray");Assert(!stations.HitsArchive(room.TransformPoint(new Vector3(5.85f,-8.74f,0))),"Archive hit steals shell");Assert(!stations.HitsArchive(room.TransformPoint(new Vector3(6.2f,-3,0))),"Archive hit still oversized");Log("Archive silhouette excludes neighbouring shell and empty surroundings");
       var rest=card.localPosition;var cardBounds=card.GetComponent<SpriteRenderer>().sprite.bounds;

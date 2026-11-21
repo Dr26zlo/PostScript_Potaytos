@@ -168,7 +168,7 @@ public sealed class DemoDirector : MonoBehaviour
    {
     var question=entry;node.choices.Add(Choice(entry.label,()=>{asked.Add(question.label);Say("Имп",new[]{question.answer},menu);}));
    }
-   node.choices.Add(Choice("Покажи соглашение",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
+   node.choices.Add(Choice("Покажи договор",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
    dialogue.StartDialogue(node);
   };
   if(imp!=null)movement.FocusOn(PortraitFocus.For(imp));Say("Имп",new[]{Content.imp.intro},menu);

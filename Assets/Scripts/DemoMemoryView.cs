@@ -25,23 +25,47 @@ public sealed class DemoMemoryView : MonoBehaviour
   if(!states.TryGetValue(value.id,out state))
   {
    state=new State();states[value.id]=state;var rng=new System.Random(StableHash(value.id));
+   var occupied=new List<Rect>();
    for(int row=0;row<value.rows.Length;row++)for(int col=0;col<value.rows[row].parts.Length;col++)
    {
     var paper=MakePaper(row,col);var p=new Piece{row=row,col=col,group=state.pieces.Count,text=value.rows[row].parts[col],paper=paper,sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f))};
-    p.rect=new Rect(440+rng.Next(190),260+rng.Next(80),190,82);state.pieces.Add(p);
+    p.rect=value.mode=="memory"?Scatter(rng,paper,new Vector2(190,82),occupied):new Rect(440+rng.Next(190),260+rng.Next(80),190,82);
+    state.pieces.Add(p);
    }
    string[] names={"postage-stamp","button","key","ribbon","frame","lit-window","button","ribbon"};
    if(value.mode=="memory")for(int i=0;i<names.Length;i++)
    {
     var sprite=Resources.Load<Sprite>("Demo/Memory/"+names[i]);if(sprite==null)continue;
-    var p=state.pieces[i%state.pieces.Count];float aspect=sprite.rect.width/sprite.rect.height;
+    float aspect=sprite.rect.width/sprite.rect.height;
     var size=aspect>1?new Vector2(190,190/aspect):new Vector2(160*aspect,160);
-    state.junk.Add(new Junk{sprite=sprite,rect=new Rect(p.rect.position-new Vector2(12,12),size)});
+    state.junk.Add(new Junk{sprite=sprite,rect=Scatter(rng,sprite.texture,size,occupied)});
    }
   }
   BuildView();
  }
  private static int StableHash(string value){unchecked{int hash=17;foreach(char c in value)hash=hash*31+c;return hash;}}
+ private Rect Scatter(System.Random rng,Texture2D texture,Vector2 size,List<Rect> occupied)
+ {
+  Rect best=new Rect(440,280,size.x,size.y);float bestScore=float.NegativeInfinity;
+  for(int attempt=0;attempt<120;attempt++)
+  {
+   Rect candidate=new Rect(160+rng.Next(850),120+rng.Next(410),size.x,size.y);
+   if(!Inside(candidate,texture,Vector2.zero))continue;
+   float nearest=1000,overlap=0;
+   foreach(Rect other in occupied)
+   {
+    nearest=Mathf.Min(nearest,Vector2.Distance(candidate.center,other.center));
+    Rect expanded=new Rect(other.x-12,other.y-12,other.width+24,other.height+24);
+    float x=Mathf.Max(0,Mathf.Min(candidate.xMax,expanded.xMax)-Mathf.Max(candidate.xMin,expanded.xMin));
+    float y=Mathf.Max(0,Mathf.Min(candidate.yMax,expanded.yMax)-Mathf.Max(candidate.yMin,expanded.yMin));
+    overlap+=x*y;
+   }
+   float score=nearest-overlap*.2f;
+   if(score>bestScore){best=candidate;bestScore=score;}
+  }
+  occupied.Add(best);
+  return best;
+ }
  private Texture2D MakePaper(int row,int col)
  {
   const int w=240,h=100;var tex=new Texture2D(w,h);tex.filterMode=FilterMode.Bilinear;
@@ -84,8 +108,8 @@ public sealed class DemoMemoryView : MonoBehaviour
    maskImage.sprite=oval;
   }
   maskRoot.gameObject.AddComponent<Mask>().showMaskGraphic=false;
-  for(int i=0;i<state.pieces.Count;i++)AddVisual(i,false,state.pieces[i].sprite);
   for(int i=0;i<state.junk.Count;i++)AddVisual(i,true,state.junk[i].sprite);
+  for(int i=0;i<state.pieces.Count;i++)AddVisual(i,false,state.pieces[i].sprite);
   // The contour is deliberately above every thing and fragment, never a hit target.
   if(puzzle.mode=="memory")Picture("Последний слой — графитовый контур",container,Surface,Resources.Load<Sprite>("Demo/Memory/graphite-rim"),Color.white);
   Label("Название",container,new Rect(240,12,800,45),puzzle.title,24,Color.white);
