@@ -12,10 +12,15 @@ public static class RoomReadableUi
     public static GUIStyle PaperLabel(int size, FontStyle weight = FontStyle.Normal)
     {
         var style = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = weight, font = Font };
+        SetTextColor(style, Ink);
+        return style;
+    }
+
+    public static void SetTextColor(GUIStyle style, Color color)
+    {
         foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.focused,
             style.onNormal, style.onHover, style.onActive, style.onFocused })
-            state.textColor = Ink;
-        return style;
+            state.textColor = color;
     }
 
     public static bool PaperButton(Rect rect, string text, float fontScale = -1f)

@@ -57,8 +57,8 @@ public sealed class DemoGuidance : MonoBehaviour
   if(machine!=null&&machine.HasLineBreakHint)return;
   float s=RoomReadableUi.Scale;var style=new GUIStyle(GUI.skin.label){font=RoomReadableUi.Font,fontSize=Mathf.RoundToInt(26*s),alignment=TextAnchor.MiddleCenter,wordWrap=true};
   var rect=new Rect(Screen.width*.15f,Screen.height*.39f,Screen.width*.7f,90*s);
-  style.normal.textColor=new Color(0,0,0,.75f*RoomReadableUi.HintAlpha);GUI.Label(new Rect(rect.x+2,rect.y+2,rect.width,rect.height),text,style);
-  style.normal.textColor=new Color(1,1,1,RoomReadableUi.HintAlpha);GUI.Label(rect,text,style);
+  RoomReadableUi.SetTextColor(style, new Color(0,0,0,.75f*RoomReadableUi.HintAlpha));GUI.Label(new Rect(rect.x+2,rect.y+2,rect.width,rect.height),text,style);
+  RoomReadableUi.SetTextColor(style, new Color(1,1,1,RoomReadableUi.HintAlpha));GUI.Label(rect,text,style);
  }
  private void OnDestroy(){if(highlight!=null)Destroy(highlight.gameObject);}
 }

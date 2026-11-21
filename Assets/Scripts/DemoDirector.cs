@@ -214,7 +214,7 @@ public sealed class DemoDirector : MonoBehaviour
   if(Mode=="welcome" || Mode=="ending")
   {
    GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
-   var style=new GUIStyle(label);style.normal.textColor=new Color(.9f,.85f,.72f);style.alignment=TextAnchor.MiddleCenter;
+   var style=new GUIStyle(label);RoomReadableUi.SetTextColor(style, new Color(.9f,.85f,.72f));style.alignment=TextAnchor.MiddleCenter;
    string doorOutcome=Results.ContainsKey("doors")?Results["doors"]:"typo";
    string doorEnding=doorOutcome=="preserve"?Content.ending.preserve:doorOutcome=="erase"?Content.ending.erase:Content.ending.unresolved;
    string letterOutcome=Results.ContainsKey("letter")?Results["letter"]:"typo";
