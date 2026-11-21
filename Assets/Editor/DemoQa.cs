@@ -18,8 +18,9 @@ public static class DemoQa
  public static void IntroCapture(){Run();SessionState.SetBool("Postcript.IntroOnly",true);}
  public static void ArchiveCapture(){Run();SessionState.SetBool("Postcript.ArchiveOnly",true);}
  public static void MemoryCapture(){Run();SessionState.SetBool("Postcript.MemoryOnly",true);}
+ public static void LetterCapture(){Run();SessionState.SetBool("Postcript.LetterOnly",true);}
  public static void Capture(){Run();SessionState.SetBool("Postcript.CaptureOnly",true);}
- public static void Run(){SessionState.SetBool("Postcript.ArchiveOnly",false);SessionState.SetBool("Postcript.MemoryOnly",false);SessionState.SetBool("Postcript.IntroOnly",false);SetView(1280,720);SessionState.SetBool("Postcript.CaptureOnly",false);File.WriteAllText("/tmp/postcript-qa.txt", "Revision 21-11: runtime QA (method-driven, physical gestures checked separately)\n");SessionState.SetBool("Postcript.QaQuit",false);PlayerSettings.runInBackground=true;Application.runInBackground=true;Environment.SetEnvironmentVariable("POSTCRIPT_QA","1");SessionState.SetBool("Postcript.Qa",true);route=0;start=EditorApplication.timeSinceStartup;EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");EditorApplication.EnterPlaymode();}
+ public static void Run(){SessionState.SetBool("Postcript.ArchiveOnly",false);SessionState.SetBool("Postcript.MemoryOnly",false);SessionState.SetBool("Postcript.LetterOnly",false);SessionState.SetBool("Postcript.IntroOnly",false);SetView(1280,720);SessionState.SetBool("Postcript.CaptureOnly",false);File.WriteAllText("/tmp/postcript-qa.txt", "Revision 21-11: runtime QA (method-driven, physical gestures checked separately)\n");SessionState.SetBool("Postcript.QaQuit",false);PlayerSettings.runInBackground=true;Application.runInBackground=true;Environment.SetEnvironmentVariable("POSTCRIPT_QA","1");SessionState.SetBool("Postcript.Qa",true);route=0;start=EditorApplication.timeSinceStartup;EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");EditorApplication.EnterPlaymode();}
  static object Get(object o,string name)=>o.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).GetValue(o);
  static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Invoke(o,args);
  static void Assert(bool test,string why){if(!test)throw new Exception(why);}
@@ -33,9 +34,34 @@ public static class DemoQa
   try
   {
    var d=DemoDirector.Instance;File.WriteAllText("/tmp/postcript-qa-state.txt","playing="+EditorApplication.isPlaying+" director="+(d!=null)+" mode="+(d!=null?d.Mode:"null")+" step="+(d!=null?d.Step:0)+" frame="+Time.frameCount+" time="+Time.time+" door="+(UnityEngine.Object.FindObjectOfType<GuestDoor>()!=null && UnityEngine.Object.FindObjectOfType<GuestDoor>().IsWaiting)+" guests="+UnityEngine.Object.FindObjectsOfType<Guest>().Length+" arriving="+(UnityEngine.Object.FindObjectOfType<Guest>()!=null?Get(UnityEngine.Object.FindObjectOfType<Guest>(),"arriving"):null)+" dialogue="+(UnityEngine.Object.FindObjectOfType<DialogueRunner>()!=null&&UnityEngine.Object.FindObjectOfType<DialogueRunner>().IsDialogueActive)+" selected="+(d!=null?Get(d,"selected"):null)+" machineFocus="+(UnityEngine.Object.FindObjectOfType<TypewriterStation>()!=null&&UnityEngine.Object.FindObjectOfType<TypewriterStation>().IsFocused));if(d==null || Get(d,"movement")==null)return;
+   if(verified.Add("story-content")){
+    var lantern=d.Content.orders.First(o=>o.id=="lantern");Assert(lantern.options.All(o=>o.requiresLineBreak&&o.text.Split('\n').Length==2&&!o.text.Any(char.IsDigit)),"Lantern print loses two manual rows or contains digits");
+    var conductor=d.Content.orders.First(o=>o.id=="conductor");Assert(conductor.options.All(o=>o.requires=="memory_conductor_complete"),"Conductor ending available before memory restoration");
+    Assert(d.Content.flow.Contains("call_doors")&&d.Content.orders.First(o=>o.id=="doors").calls.preserve!=null&&d.Content.orders.First(o=>o.id=="doors").calls.erase!=null,"Door outcomes have no distinct calls");
+    Assert(d.Content.documents.All(x=>!x.text.Contains("Тихая")&&!x.text.Contains("Пятнадцатое октября, вечер")),"Old address or chronology remains in documents");
+    Log("Story data: two-row lantern variants, gated conductor choices, both door calls, consistent address and chronology");
+   }
    if(last<holdUntil)return;
    if(start==0)start=last;if(last-start>600)throw new Exception("Route timed out "+route+" mode="+d.Mode+" step="+d.Step);
    var runner=UnityEngine.Object.FindObjectOfType<DialogueRunner>();
+   if(SessionState.GetBool("Postcript.LetterOnly",false)){
+    var view=UnityEngine.Object.FindObjectOfType<DemoMemoryView>();
+    if(!view.IsOpen){typeof(DemoDirector).GetProperty("Mode").GetSetMethod(true).Invoke(d,new object[]{"memory"});view.Open(d.Content.puzzles.First(p=>p.mode=="table"),()=>{});holdUntil=last+1;return;}
+    var state=Get(view,"state");var pieces=(IList)Get(state,"pieces");Assert(pieces.Count==6,"Letter is not a six-piece sheet");
+    if(verified.Add("letter-scattered")){
+     var widths=pieces.Cast<object>().Select(p=>((Rect)Get(p,"rect")).width).ToArray();var heights=pieces.Cast<object>().Select(p=>((Rect)Get(p,"rect")).height).ToArray();
+     Assert(widths.Max()-widths.Min()>60&&heights.Max()-heights.Min()>100,"Letter fragments do not vary in size");
+     for(int i=0;i<pieces.Count;i++)Assert((bool)Call(view,"Allowed",i,false,Vector2.zero),"Letter fragment starts outside table");
+     ScreenCapture.CaptureScreenshot("/tmp/postcript-letter-scattered.png");holdUntil=last+1;return;
+    }
+    if(verified.Add("letter-assembled")){
+     foreach(var piece in pieces){var rect=(Rect)Get(piece,"rect");rect.position=(Vector2)Get(piece,"home");piece.GetType().GetField("rect").SetValue(piece,rect);}
+     for(int attempt=0;attempt<pieces.Count;attempt++)foreach(var piece in pieces)Call(view,"Snap",piece);
+     Assert((bool)Get(state,"complete"),"Full letter sheet did not snap together");holdUntil=last+1;return;
+    }
+    ScreenCapture.CaptureScreenshot("/tmp/postcript-letter-assembled.png");Log("Six differently sized fragments form one complete letter with readable text");
+    SessionState.SetBool("Postcript.Qa",false);SessionState.SetBool("Postcript.QaQuit",true);SessionState.SetInt("Postcript.QaExit",0);EditorApplication.ExitPlaymode();return;
+   }
    if(SessionState.GetBool("Postcript.MemoryOnly",false)){
     var view=UnityEngine.Object.FindObjectOfType<DemoMemoryView>();
     if(!view.IsOpen){typeof(DemoDirector).GetProperty("Mode").GetSetMethod(true).Invoke(d,new object[]{"memory"});view.Open(d.Content.puzzles.First(p=>p.mode=="memory"),()=>{});holdUntil=last+1;return;}
@@ -130,6 +156,12 @@ public static class DemoQa
     foreach(Transform child in runner.choicesContainer)if(child.gameObject.activeSelf){var paper=child.GetComponent<UnityEngine.UI.Image>();Assert(paper!=null&&paper.enabled&&paper.sprite!=null,"Answer missing individual paper");var label=child.GetComponentInChildren<UnityEngine.UI.Text>();Assert(label.color.r<.4f,"Answer ink is not dark");Assert(label.rectTransform.rect.width>0&&label.rectTransform.rect.height>0,"Answer padding consumes label");}
 
     var node=(DialogueObject)Get(runner,"currentNode");
+    if(node.speakerName=="Имп"&&node.dialogueText=="Что ещё хотите узнать?"){
+     string doorResult=d.Results.ContainsKey("doors")?d.Results["doors"]:"typo";
+     Assert(node.choices.Any(c=>c.choiceText==d.Content.imp.preserveQuestion)==(doorResult=="preserve"&& !asked.Contains("imp:"+d.Content.imp.preserveQuestion)),"Wrong Imp question for preserved door record");
+     Assert(node.choices.Any(c=>c.choiceText==d.Content.imp.eraseQuestion)==(doorResult=="erase"&& !asked.Contains("imp:"+d.Content.imp.eraseQuestion)),"Wrong Imp question for erased door record");
+    }
+    if(node.dialogueText=="Какой текст напечатать?"&&((DemoOrder)Get(d,"order")).id=="conductor")Assert(node.choices.Any(c=>c.choiceText==d.Content.orders.First(o=>o.id=="conductor").options[0].label)&&node.choices.Any(c=>c.choiceText==d.Content.orders.First(o=>o.id=="conductor").options[1].label),"Both conductor choices not available after memory");
     var focus=d.GetComponent<CameraMovement>();
     if(focus.CurrentFocus!=null&&!focus.HasReachedFocus(focus.CurrentFocus))return;
     if(node.speakerName!="Имп"&&node.speakerName!="Вы"&&focus.CurrentFocus!=null&&verified.Add("face:"+route+node.speakerName)){ScreenCapture.CaptureScreenshot("/tmp/postcript-face-"+route+"-"+node.speakerName+".png");holdUntil=last+.5;return;}
@@ -231,7 +263,12 @@ public static class DemoQa
   var ui=(GameObject)Get(view,"ui");Assert(ui.GetComponentInChildren<UnityEngine.UI.Mask>()!=null,"No native visual mask");
   var handles=ui.GetComponentsInChildren<MemoryDragHandle>();Assert(handles.Length>=pieces.Count,"Missing native drag handlers");
   foreach(var handle in handles){var image=handle.GetComponent<UnityEngine.UI.Image>();Assert(image.alphaHitTestMinimumThreshold>.1f,"Rectangular memory hit target");Assert(image.sprite.texture.isReadable,"Alpha hits require readable texture");}
-  for(int row=0;row<puzzle.rows.Length;row++)
+  if(puzzle.mode=="table")
+  {
+   foreach(var piece in pieces){var rect=(Rect)Get(piece,"rect");rect.position=(Vector2)Get(piece,"home");piece.GetType().GetField("rect").SetValue(piece,rect);}
+   for(int attempt=0;attempt<pieces.Count;attempt++)foreach(var piece in pieces)Call(view,"Snap",piece);
+  }
+  else for(int row=0;row<puzzle.rows.Length;row++)
   {
    var rowPieces=pieces.Cast<object>().Where(p=>(int)Get(p,"row")==row).OrderBy(p=>(int)Get(p,"col")).ToArray();
    float width=190+(rowPieces.Length-1)*224f/240f*190f;var origin=new Vector2(640-width/2,280+row*100);

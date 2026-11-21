@@ -20,6 +20,7 @@ public sealed class DemoDirector : MonoBehaviour
  private Action afterDialogue;private Action journalReturn; private bool sequenceDone; private bool started; private string inspected;
  private static bool autoStart;
  private DemoReward inspectedReward;private Vector2 archiveScroll;
+ private bool conductorBridgeFirst;
  private DemoGuidance guidance;private string storage="board";private bool resumed;
  private Transform imp; private DemoMemoryView memory; private AudioSource voice;
  private string SavePath => Environment.GetEnvironmentVariable("POSTCRIPT_QA")=="1"?"/tmp/postcript-qa-save.json":Path.Combine(Application.persistentDataPath,"postcript-demo-v3.json");
@@ -45,13 +46,13 @@ public sealed class DemoDirector : MonoBehaviour
  public void AddDocument(string id){if(string.IsNullOrEmpty(id)||!Flags.Add(id))return;var document=Content.documents.FirstOrDefault(d=>d.id==id);if(started&&document!=null&&guidance!=null)guidance.Notify(document.storage);}
  public void Begin(bool resume)
  {
-  resumed=resume;Flags.Clear();Results.Clear();Step=0;
-  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));Step=save.step;foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){Step=0;Flags.Clear();Results.Clear();}
+  resumed=resume;Flags.Clear();Results.Clear();Step=0;conductorBridgeFirst=UnityEngine.Random.value<.5f;
+  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));Step=save.step;if(save.flowVersion<2&&Step>6)Step++;foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){Step=0;Flags.Clear();Results.Clear();}
   foreach(var prior in Content.orders)if(Results.ContainsKey(prior.id)&&prior.options.Any(o=>o.id==Results[prior.id]&&o.reward)){var reward=FindReward(prior.reward);if(reward!=null)reward.SetActive(true);}
   foreach(string id in new[]{"archive_rules","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
   Mode="room";movement.enabled=true;started=true;StartCoroutine(Flow());
  }
- private void Save(){try{File.WriteAllText(SavePath,JsonUtility.ToJson(new DemoSave{step=Step,flags=Flags.ToArray(),results=Results.Select(p=>p.Key+"="+p.Value).ToArray(),errors=Content.documents.Where(d=>d.id.StartsWith("error_")).ToArray()}));}catch(Exception ex){Debug.LogWarning("Не удалось сохранить демо: "+ex.Message);}}
+ private void Save(){try{File.WriteAllText(SavePath,JsonUtility.ToJson(new DemoSave{step=Step,flowVersion=2,flags=Flags.ToArray(),results=Results.Select(p=>p.Key+"="+p.Value).ToArray(),errors=Content.documents.Where(d=>d.id.StartsWith("error_")).ToArray()}));}catch(Exception ex){Debug.LogWarning("Не удалось сохранить демо: "+ex.Message);}}
  private IEnumerator Flow()
  {
   for(;Step<Content.flow.Length;Step++)
@@ -125,7 +126,8 @@ public sealed class DemoDirector : MonoBehaviour
  private void TextMenu()
  {
   var node=Node(order.speaker,"Какой текст напечатать?");
-  foreach(var opt in order.options)if(Available(opt.requires)){var option=opt;node.choices.Add(Choice(opt.label,()=>SelectOrder(option)));}
+  var options=order.id=="conductor"&& !conductorBridgeFirst?order.options.Reverse():order.options.AsEnumerable();
+  foreach(var opt in options)if(Available(opt.requires)){var option=opt;node.choices.Add(Choice(opt.label,()=>SelectOrder(option)));}
   node.choices.Add(Choice("Ещё вопросы",Menu));dialogue.StartDialogue(node);
  }
  private void OpenPuzzle(string id)
@@ -147,8 +149,9 @@ public sealed class DemoDirector : MonoBehaviour
  private IEnumerator CallOrder(string id)
  {
   var source=Content.orders.First(o=>o.id==id);string result=Results.ContainsKey(id)?Results[id]:"typo";
+  if(id=="doors"&&result=="typo")yield break;
   var lines=source.calls.Get(result)??new[]{"Я не смог воспользоваться этим листом. В нём ошибка."};
-  string doc=id=="lantern"?"o1_call_"+result:"o2_call_"+result;
+  string doc=(id=="lantern"?"o1":id=="conductor"?"o2":"o3")+"_call_"+result;
   yield return Phone(lines,()=>AddDocument(doc));
  }
  private IEnumerator Phone(string[] lines,Action done)
@@ -168,7 +171,12 @@ public sealed class DemoDirector : MonoBehaviour
    {
     var question=entry;node.choices.Add(Choice(entry.label,()=>{asked.Add(question.label);Say("Имп",new[]{question.answer},menu);}));
    }
-   node.choices.Add(Choice("Покажи договор",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
+   string outcome=Results.ContainsKey("doors")?Results["doors"]:null;
+   string specialQuestion=outcome=="preserve"?Content.imp.preserveQuestion:outcome=="erase"?Content.imp.eraseQuestion:null;
+   string specialAnswer=outcome=="preserve"?Content.imp.preserveAnswer:outcome=="erase"?Content.imp.eraseAnswer:null;
+   if(!string.IsNullOrEmpty(specialQuestion)&&!asked.Contains(specialQuestion))
+    node.choices.Add(Choice(specialQuestion,()=>{asked.Add(specialQuestion);Say("Имп",new[]{specialAnswer},menu);}));
+   if(asked.Count>0)node.choices.Add(Choice("Покажи договор",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
    dialogue.StartDialogue(node);
   };
   if(imp!=null)movement.FocusOn(PortraitFocus.For(imp));Say("Имп",new[]{Content.imp.intro},menu);
@@ -207,7 +215,11 @@ public sealed class DemoDirector : MonoBehaviour
   {
    GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
    var style=new GUIStyle(label);style.normal.textColor=new Color(.9f,.85f,.72f);style.alignment=TextAnchor.MiddleCenter;
-   string text=Mode=="welcome"?"POSTCRIPT\nЛавка писем и воспоминаний\n\nСначала осмотрите доску. На стук откройте дверь.\nЗадавайте вопросы, исследуйте память, печатайте буквы мышью.\nПеренос строки — рычаг машинки вправо.":Content.ending.always+"\n\n"+(Results.ContainsKey("doors")&&Results["doors"]=="preserve"?Content.ending.preserve:Content.ending.erase)+"\n"+(Results.ContainsKey("letter")&&Results["letter"]=="restored"?Content.ending.restored:Results.ContainsKey("letter")&&Results["letter"]=="false"?Content.ending.@false:Results.ContainsKey("letter")&&Results["letter"]=="typo"?"В моей копии опечатка. Нужно вернуться к подлиннику письма.":Content.ending.check)+"\n\n"+Content.ending.goal+"\n"+Content.ending.title;
+   string doorOutcome=Results.ContainsKey("doors")?Results["doors"]:"typo";
+   string doorEnding=doorOutcome=="preserve"?Content.ending.preserve:doorOutcome=="erase"?Content.ending.erase:Content.ending.unresolved;
+   string letterOutcome=Results.ContainsKey("letter")?Results["letter"]:"typo";
+   string letterEnding=letterOutcome=="restored"?Content.ending.restored:letterOutcome=="false"?Content.ending.@false:letterOutcome=="typo"?"В моей копии опечатка. Нужно вернуться к подлиннику письма.":Content.ending.check;
+   string text=Mode=="welcome"?"POSTCRIPT\nЛавка писем и воспоминаний\n\nСначала осмотрите доску. На стук откройте дверь.\nЗадавайте вопросы, исследуйте память, печатайте буквы мышью.\nПеренос строки — рычаг машинки вправо.":Content.ending.always+"\n\n"+doorEnding+"\n"+letterEnding+"\n\n"+Content.ending.goal+"\n"+Content.ending.title;
    GUI.Label(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.5f),text,style);
    if(Mode=="ending" && RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.64f,260*s,42*s),"Посмотреть доску")){Mode="room";OpenJournal();}
    if(RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.72f,260*s,45*s),Mode=="welcome"?"Начать":"Заново")){if(started){autoStart=true;SceneManager.LoadScene(SceneManager.GetActiveScene().name);}else Begin(false);}

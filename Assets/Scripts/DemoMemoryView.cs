@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public sealed class DemoMemoryView : MonoBehaviour
 {
- private sealed class Piece { public Rect rect;public int row,col,group;public string text;public Texture2D paper;public Sprite sprite; }
+ private sealed class Piece { public Rect rect;public Vector2 home;public int row,col,group;public string text;public Texture2D paper;public Sprite sprite; }
  private sealed class Junk { public Rect rect;public Sprite sprite; }
  private sealed class State {public List<Piece> pieces=new List<Piece>();public List<Junk> junk=new List<Junk>();public bool complete;}
  private sealed class Visual {public RectTransform rect;public Image image,shadow;public bool junk;public int index;public float lift;}
@@ -26,7 +26,8 @@ public sealed class DemoMemoryView : MonoBehaviour
   {
    state=new State();states[value.id]=state;var rng=new System.Random(StableHash(value.id));
    var occupied=new List<Rect>();
-   for(int row=0;row<value.rows.Length;row++)for(int col=0;col<value.rows[row].parts.Length;col++)
+   if(value.mode=="table")MakeLetterPieces(rng,occupied);
+   else for(int row=0;row<value.rows.Length;row++)for(int col=0;col<value.rows[row].parts.Length;col++)
    {
     var paper=MakePaper(row,col);var p=new Piece{row=row,col=col,group=state.pieces.Count,text=value.rows[row].parts[col],paper=paper,sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f))};
     p.rect=value.mode=="memory"?Scatter(rng,paper,new Vector2(190,82),occupied):new Rect(440+rng.Next(190),260+rng.Next(80),190,82);
@@ -44,6 +45,40 @@ public sealed class DemoMemoryView : MonoBehaviour
   BuildView();
  }
  private static int StableHash(string value){unchecked{int hash=17;foreach(char c in value)hash=hash*31+c;return hash;}}
+ private void MakeLetterPieces(System.Random rng,List<Rect> occupied)
+ {
+  var source=Resources.Load<Texture2D>(puzzle.sheet);
+  if(source==null||!source.isReadable)throw new InvalidOperationException("The letter sheet must be imported as a readable texture");
+  int[] ys={0,240,530,source.height};
+  int[] splits={610,850,720};
+  const float scale=.39f;
+  Vector2 topLeft=new Vector2(640-source.width*scale*.5f,360-source.height*scale*.5f);
+  Color32[] original=source.GetPixels32();
+  for(int row=0;row<3;row++)for(int col=0;col<2;col++)
+  {
+   int sourceX=col==0?0:splits[row];
+   int width=col==0?splits[row]:source.width-splits[row],height=ys[row+1]-ys[row];
+   int sourceY=source.height-ys[row+1];
+   var cut=new Color32[width*height];
+   for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+   {
+    Color32 pixel=original[(sourceY+y)*source.width+sourceX+x];
+    int left=col>0?5+Mathf.RoundToInt(3*Mathf.Sin(y*.07f+row*2)):0;
+    int right=col<1?5+Mathf.RoundToInt(3*Mathf.Sin(y*.09f+col*3)):0;
+    int bottom=row<2?5+Mathf.RoundToInt(3*Mathf.Sin(x*.08f+col)):0;
+    int top=row>0?5+Mathf.RoundToInt(3*Mathf.Sin(x*.1f+col*2)):0;
+    if(x<left||x>=width-right||y<bottom||y>=height-top)pixel.a=0;
+    cut[y*width+x]=pixel;
+   }
+   var paper=new Texture2D(width,height,TextureFormat.RGBA32,false);
+   paper.SetPixels32(cut);paper.filterMode=FilterMode.Bilinear;paper.Apply();
+   var piece=new Piece{row=row,col=col,group=state.pieces.Count,paper=paper,
+    sprite=Sprite.Create(paper,new Rect(0,0,width,height),new Vector2(.5f,.5f)),
+    home=topLeft+new Vector2(sourceX*scale,ys[row]*scale)};
+   piece.rect=Scatter(rng,paper,new Vector2(width*scale,height*scale),occupied);
+   state.pieces.Add(piece);
+  }
+ }
  private Rect Scatter(System.Random rng,Texture2D texture,Vector2 size,List<Rect> occupied)
  {
   Rect best=new Rect(440,280,size.x,size.y);float bestScore=float.NegativeInfinity;
@@ -124,7 +159,7 @@ public sealed class DemoMemoryView : MonoBehaviour
   var shadow=Picture("Тень предмета",maskRoot,new Rect(),sprite,new Color(0,0,0,.18f));
   var image=Picture(junk?"Вещь":"Обрывок",maskRoot,new Rect(),sprite,Color.white,true);image.alphaHitTestMinimumThreshold=.12f;
   var handle=image.gameObject.AddComponent<MemoryDragHandle>();handle.owner=this;handle.index=index;handle.junk=junk;
-  if(!junk)Label("Слова",image.transform,new Rect(12,9,166,64),state.pieces[index].text,22,RoomReadableUi.Ink);
+  if(!junk&&puzzle.mode!="table")Label("Слова",image.transform,new Rect(12,9,166,64),state.pieces[index].text,22,RoomReadableUi.Ink);
   visuals.Add(new Visual{rect=image.rectTransform,image=image,shadow=shadow,junk=junk,index=index});
  }
  private Rect ItemRect(Visual v)=>v.junk?state.junk[v.index].rect:state.pieces[v.index].rect;
@@ -194,13 +229,14 @@ public sealed class DemoMemoryView : MonoBehaviour
  {
   foreach(var other in state.pieces)
   {
-   if(other==piece||other.group==piece.group||other.row!=piece.row||Mathf.Abs(other.col-piece.col)!=1)continue;
-   Vector2 expected=other.rect.position+Vector2.right*((piece.col-other.col)*(224f/240f*190f));
+   if(other==piece||other.group==piece.group)continue;
+   if(puzzle.mode=="table"?Mathf.Abs(other.row-piece.row)+Mathf.Abs(other.col-piece.col)!=1:other.row!=piece.row||Mathf.Abs(other.col-piece.col)!=1)continue;
+   Vector2 expected=puzzle.mode=="table"?other.rect.position+piece.home-other.home:other.rect.position+Vector2.right*((piece.col-other.col)*(224f/240f*190f));
    Vector2 delta=expected-piece.rect.position;if(delta.magnitude>48)continue;
    if(!Allowed(state.pieces.IndexOf(piece),false,delta))continue;
    int old=piece.group,target=other.group;foreach(var member in state.pieces)if(member.group==old){member.rect.position+=delta;member.group=target;}
    var sound=Resources.Load<AudioClip>("RoomStations/Paper");if(sound!=null)audioSource.PlayOneShot(sound,.5f);
-   bool complete=true;foreach(var first in state.pieces)foreach(var part in state.pieces)if(first.row==part.row&&first.group!=part.group)complete=false;
+   bool complete=true;foreach(var first in state.pieces)foreach(var part in state.pieces)if((puzzle.mode=="table"||first.row==part.row)&&first.group!=part.group)complete=false;
    if(complete){state.complete=true;DemoDirector.Instance.CompletePuzzle(puzzle);}return true;
   }
   return false;
