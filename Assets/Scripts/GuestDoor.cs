@@ -11,16 +11,68 @@ public sealed class GuestDoor : MonoBehaviour
 
     public bool IsWaiting { get; private set; }
     private AudioSource knock;
+    private Coroutine knockMotion;
+    private Vector3 doorRestPosition, doorRestScale;
+    private Quaternion doorRestRotation;
+    private bool doorRestCached;
+
+    private void CacheDoorRest()
+    {
+        if (closedDoor == null || doorRestCached) return;
+        var panel = closedDoor.transform;
+        doorRestPosition = panel.localPosition;
+        doorRestRotation = panel.localRotation;
+        doorRestScale = panel.localScale;
+        doorRestCached = true;
+    }
+
+    private void ResetDoorMotion()
+    {
+        if (knockMotion != null) { StopCoroutine(knockMotion); knockMotion = null; }
+        if (!doorRestCached || closedDoor == null) return;
+        var panel = closedDoor.transform;
+        panel.localPosition = doorRestPosition;
+        panel.localRotation = doorRestRotation;
+        panel.localScale = doorRestScale;
+    }
+
+    private IEnumerator AnimateKnock()
+    {
+        CacheDoorRest();
+        float elapsed = 0f;
+        float[] beats = { .07f, .36f, .68f };
+        while (elapsed < 1.15f && IsWaiting && closedDoor != null)
+        {
+            float movement = 0f;
+            foreach (float beat in beats)
+            {
+                float after = elapsed - beat;
+                if (after >= 0f && after < .24f)
+                    movement += Mathf.Exp(-13f * after) * Mathf.Sin(49f * after);
+            }
+            var panel = closedDoor.transform;
+            panel.localPosition = doorRestPosition + new Vector3(.018f * movement, -.004f * Mathf.Abs(movement), 0f);
+            panel.localRotation = doorRestRotation * Quaternion.Euler(0f, 0f, .45f * movement);
+            panel.localScale = Vector3.Scale(doorRestScale, new Vector3(1f + .009f * Mathf.Abs(movement), 1f, 1f));
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        knockMotion = null;
+        ResetDoorMotion();
+    }
+
     public IEnumerator WaitForPlayer()
     {
+        ResetDoorMotion();
         SetOpen(false);
         IsWaiting = true;
         if (knock == null) { knock = gameObject.AddComponent<AudioSource>(); knock.playOnAwake = false; }
         knock.clip = Resources.Load<AudioClip>("RoomAudio/DoorKnock");
         if (knock.clip != null) knock.Play();
+        knockMotion = StartCoroutine(AnimateKnock());
         while (IsWaiting) yield return null;
     }
-    public void OpenForWaitingGuest() { if (IsWaiting) IsWaiting = false; }
+    public void OpenForWaitingGuest() { if (IsWaiting) { IsWaiting = false; ResetDoorMotion(); } }
     private void Update()
     {
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
@@ -46,7 +98,9 @@ public sealed class GuestDoor : MonoBehaviour
 
     internal void SetOpen(bool open)
     {
+        if (open) ResetDoorMotion();
         if (closedDoor != null) closedDoor.SetActive(!open);
         if (openDoor != null) openDoor.SetActive(open);
     }
+    private void OnDisable() { ResetDoorMotion(); }
 }

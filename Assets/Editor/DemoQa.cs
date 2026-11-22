@@ -142,7 +142,7 @@ public static class DemoQa
    }
    if(d.Mode=="memory"){string key="memory:"+route+":"+d.Step;if(captures.Add(key)){ScreenCapture.CaptureScreenshot("/tmp/postcript-memory-"+route+"-"+d.Step+".png");holdUntil=last+.7;return;}SolvePuzzle(UnityEngine.Object.FindObjectOfType<DemoMemoryView>());return;}
    var door=UnityEngine.Object.FindObjectOfType<GuestDoor>();
-   if(door!=null && door.IsWaiting){Assert(d.Flags.Contains("tutorial_board_done")&&d.Flags.Contains("tutorial_archive_done"),"Guest bypassed tutorial");Assert(!runner.IsDialogueActive,"Dialogue before door click");door.OpenForWaitingGuest();return;}
+   if(door!=null && door.IsWaiting){Assert(d.Flags.Contains("tutorial_board_done")&&d.Flags.Contains("tutorial_archive_done"),"Guest bypassed tutorial");Assert(!runner.IsDialogueActive,"Dialogue before door click");Assert((bool)Get(door,"doorRestCached")&&Get(door,"knockMotion")!=null,"Door knock animation did not start");door.OpenForWaitingGuest();return;}
    if(d.Mode=="phone")
    {
     var phone=UnityEngine.Object.FindObjectOfType<RoomPhoneCall>();

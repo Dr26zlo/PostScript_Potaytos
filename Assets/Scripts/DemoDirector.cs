@@ -66,7 +66,14 @@ public sealed class DemoDirector : MonoBehaviour
    }
    else if(beat=="initial_archive")
    {
-    if(!Flags.Contains("tutorial_archive_done")){guidance.SetStage("archive");yield return new WaitUntil(()=>Flags.Contains("tutorial_archive_done"));}
+    if(!Flags.Contains("tutorial_archive_done"))
+    {
+     yield return new WaitForSecondsRealtime(.85f);
+     guidance.SetStage("archive");
+     yield return new WaitUntil(()=>Flags.Contains("tutorial_archive_done"));
+     guidance.SetStage(null);
+     yield return new WaitForSecondsRealtime(1.65f);
+    }
     guidance.SetStage(null);
    }
    else if(beat.StartsWith("call_")){yield return CallOrder(beat.Substring(5));}
