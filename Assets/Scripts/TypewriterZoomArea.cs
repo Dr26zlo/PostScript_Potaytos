@@ -22,7 +22,7 @@ public class TypewriterZoomArea : MonoBehaviour
     }
 
     public bool CanType => isActiveAndEnabled && IsFocused &&
-        cameraScript != null && cameraScript.HasReachedFocus(focusPoint);
+        cameraScript != null && cameraScript.CurrentFocus == focusPoint;
 
     void Start()
     {

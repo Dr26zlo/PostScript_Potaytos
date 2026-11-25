@@ -20,6 +20,7 @@ public sealed class DemoDirector : MonoBehaviour
  private Action afterDialogue;private Action journalReturn; private bool sequenceDone; private bool started; private string inspected;
  private static bool autoStart;
  private DemoReward inspectedReward;private Vector2 archiveScroll;
+ private AudioSource boardPaperAudio;
  private bool conductorBridgeFirst;
  private DemoGuidance guidance;private string storage="board";private bool resumed;
  private Transform imp; private DemoMemoryView memory; private AudioSource voice;
@@ -32,7 +33,7 @@ public sealed class DemoDirector : MonoBehaviour
   var cycle=FindObjectOfType<TaskCycle>();if(cycle!=null)cycle.enabled=false;
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();door=FindObjectOfType<GuestDoor>();memory=gameObject.AddComponent<DemoMemoryView>();voice=gameObject.AddComponent<AudioSource>();voice.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();door=FindObjectOfType<GuestDoor>();memory=gameObject.AddComponent<DemoMemoryView>();voice=gameObject.AddComponent<AudioSource>();voice.playOnAwake=false;boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
  private void OnNode(DialogueObject node){if(Mode=="phone" && node.speakerName!="Вы"){voice.Stop();voice.PlayOneShot(Resources.Load<AudioClip>("PhoneAudio/VoiceQuestion"),.5f);}}
  private void OnDialogueEnd(){var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
@@ -213,8 +214,8 @@ public sealed class DemoDirector : MonoBehaviour
   if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(Content.documents.Where(d=>Flags.Contains(d.id)&&d.storage=="archive").OrderBy(d=>d.id=="archive_rules"?0:1).ToArray());
   Flags.Add(storage=="archive"?"tutorial_archive_opened":"tutorial_board_opened");
  }
- public void CloseReward(){dialogue.EndDialogue();Mode="room";movement.enabled=true;inspectedReward=null;}
- public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=false;Say("Вы",new[]{reward.Description},null);}
+ public void CloseReward(){afterDialogue=null;dialogue.EndDialogue();Mode="room";movement.enabled=true;movement.ResetZoom();inspectedReward=null;}
+ public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=true;movement.FocusOn(reward.transform);Say("Вы",new[]{reward.Description},CloseReward);}
  private void OnGUI()
  {
   float s=RoomReadableUi.Scale;var label=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*s));label.wordWrap=true;
@@ -235,16 +236,8 @@ public sealed class DemoDirector : MonoBehaviour
   }
   if(Mode=="reward")
   {
-   GUI.color=new Color(0,0,0,.9f);GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
-   var renderers=inspectedReward.GetComponentsInChildren<SpriteRenderer>().Where(r=>r.enabled).OrderBy(r=>r.sortingOrder).ToArray();
-   if(renderers.Length>0)
-   {
-    Bounds total=renderers[0].bounds;foreach(var r in renderers)total.Encapsulate(r.bounds);
-    var area=new Rect(Screen.width*.2f,Screen.height*.1f,Screen.width*.6f,Screen.height*.6f);float fit=Mathf.Min(area.width/total.size.x,area.height/total.size.y);
-    foreach(var r in renderers){Vector3 centre=r.transform.TransformPoint(r.sprite.bounds.center);Vector2 at=area.center+new Vector2(centre.x-total.center.x,total.center.y-centre.y)*fit;var size=Vector2.Scale(r.sprite.bounds.size,r.transform.lossyScale)*fit;Matrix4x4 matrix=GUI.matrix;GUIUtility.RotateAroundPivot(-r.transform.eulerAngles.z,at);RoomReadableUi.DrawPaper(r.sprite,new Rect(at-size*.5f,size));GUI.matrix=matrix;}
-   }
-
-   if(RoomReadableUi.PaperButton(new Rect(20,20,170*s,42*s),"Назад в комнату"))CloseReward();return;
+   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1))CloseReward();
+   return;
   }
   if(Mode!="journal"&&Mode!="archive")return;
   if(Mode=="archive"&&inspected==null&&RoomStationsController.Instance!=null&&RoomStationsController.Instance.IsOpen)return;
@@ -300,7 +293,7 @@ public sealed class DemoDirector : MonoBehaviour
    else {GUI.color=new Color(.9f,.85f,.74f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));}
    float pinSize=Mathf.Min(34*s,paper.height*.12f);if(pin!=null)GUI.DrawTexture(new Rect(paper.center.x-pinSize/2,paper.y+2,pinSize,pinSize),pin,ScaleMode.ScaleToFit);
    GUI.matrix=matrix;
-   if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&paper.Contains(UnrotatePointer(Event.current.mousePosition,paper.center,angle))){inspected=doc.id;Event.current.Use();}
+   if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&paper.Contains(UnrotatePointer(Event.current.mousePosition,paper.center,angle))){if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomStations/BoardPaper"),.65f);inspected=doc.id;Event.current.Use();}
   }
  }
  private void DrawArchive(DemoDocument[] docs,float s)

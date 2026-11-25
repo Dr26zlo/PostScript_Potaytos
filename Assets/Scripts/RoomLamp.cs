@@ -12,10 +12,11 @@ public sealed class RoomLamp : MonoBehaviour
     public bool IsOn => isOn;
     private Sprite litSprite, unlitSprite;
     private Light2D roomLight, shadeLight;
+    private Light2D windowLight, moonLight;
     private InteractiveObject interaction;
     private Camera roomCamera;
     private AudioSource audioSource;
-    private AudioClip switchSound;
+    private AudioClip switchOnSound, switchOffSound;
     private bool isOn;
     private readonly List<Light2D> accentLights = new List<Light2D>();
 
@@ -77,7 +78,8 @@ public sealed class RoomLamp : MonoBehaviour
 
         audioSource = lamp.gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
-        switchSound = Resources.Load<AudioClip>("RoomAudio/LampSwitch");
+        switchOnSound = Resources.Load<AudioClip>("RoomAudio/LampOn");
+        switchOffSound = Resources.Load<AudioClip>("RoomAudio/LampOff");
 
         Material litMaterial = Resources.Load<Material>("RoomLighting/RoomSpriteLit");
         if (litMaterial != null)
@@ -94,31 +96,36 @@ public sealed class RoomLamp : MonoBehaviour
         {
             if (ambient.gameObject.scene == gameObject.scene && ambient.lightType == Light2D.LightType.Global)
             {
-                ambient.intensity = .23f;
-                ambient.color = new Color(.64f, .75f, 1f);
+                ambient.intensity = .14f;
+                ambient.color = new Color(.58f, .67f, .90f);
             }
             else if (ambient.gameObject.scene == gameObject.scene) ambient.intensity *= .25f;
         }
 
         Vector3 center = lamp.bounds.center;
-        roomLight = CreateLight("Тёплый свет комнаты", center + new Vector3(0.7f, -3.7f, 0f),
-            new Color(1f, .83f, .64f), .45f, 1.5f, 6.4f);
+        roomLight = CreateLight("Свет вниз от абажура", center + Vector3.down * .15f,
+            new Color(1f, .80f, .56f), .85f, .3f, 9.5f);
+        roomLight.pointLightInnerAngle = 78f;
+        roomLight.pointLightOuterAngle = 135f;
+        roomLight.transform.rotation = Quaternion.Euler(0, 0, 180);
+        roomLight.volumeIntensityEnabled = true;
+        roomLight.volumeIntensity = .035f;
         shadeLight = CreateLight("Свет абажура", center, new Color(1f, 0.90f, 0.71f),
-            1.05f, .35f, 1.9f);
+            1.25f, .30f, 1.6f);
         FitDoor(room.transform);
         AddAccent("Свет в зоне клиента", new Vector3(.54f, -.7f, 0),
-            new Color(1f, .82f, .66f), .66f, .45f, 2.6f);
+            new Color(1f, .82f, .66f), .38f, .45f, 2.6f);
         AddAccent("Свет на двери", FindCentre(room.transform, "Закрытая дверь", Vector3.zero),
             new Color(1f, .86f, .72f), .38f, .5f, 2.8f);
         AddAccent("Свет на доске", room.transform.TransformPoint(new Vector3(15.6f, .4f, 0)),
-            new Color(1f, .87f, .71f), .65f, .65f, 3.3f);
+            new Color(1f, .87f, .71f), .40f, .65f, 3.3f);
         AddAccent("Свет на рабочем столе", room.transform.TransformPoint(new Vector3(-.2f, -7.2f, 0)),
-            new Color(1f, .86f, .69f), .64f, 1f, 4.4f);
+            new Color(1f, .86f, .69f), .42f, 1f, 4.4f);
         // Window light remains when the lamp is off, keeping the scene legible.
-        CreateLight("Холодный свет окна", room.transform.TransformPoint(new Vector3(-10.4f, 1.1f, 0)),
-            new Color(.58f, .72f, 1f), .24f, .8f, 4.7f);
-        CreateLight("Лунный отблеск на ближней поверхности", room.transform.TransformPoint(new Vector3(-5.4f,-4.8f,0)),
-            new Color(.68f,.79f,1f),.16f,.2f,3.4f);
+        windowLight = CreateLight("Холодный свет окна", room.transform.TransformPoint(new Vector3(-10.4f, 1.1f, 0)),
+            new Color(.48f, .65f, 1f), .24f, 1.2f, 6.4f);
+        moonLight = CreateLight("Лунный отблеск на ближней поверхности", room.transform.TransformPoint(new Vector3(-5.4f,-4.8f,0)),
+            new Color(.52f,.69f,1f),.16f,.6f,4.6f);
         ApplyState();
     }
 
@@ -165,6 +172,8 @@ public sealed class RoomLamp : MonoBehaviour
 
     private void Update()
     {
+        if (windowLight != null) windowLight.intensity = Mathf.MoveTowards(windowLight.intensity, isOn ? .18f : 1.05f, Time.unscaledDeltaTime * 2f);
+        if (moonLight != null) moonLight.intensity = Mathf.MoveTowards(moonLight.intensity, isOn ? .10f : .72f, Time.unscaledDeltaTime * 2f);
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (!Input.GetMouseButtonDown(0) || wallSwitch == null || cameraMovement.HasFocus) return;
         Vector3 mouse = Input.mousePosition;
@@ -182,9 +191,10 @@ public sealed class RoomLamp : MonoBehaviour
     {
         isOn = !isOn;
         ApplyState();
+        AudioClip switchSound = isOn ? switchOnSound : switchOffSound;
         if (switchSound != null)
         {
-            audioSource.pitch = isOn ? 1f : 0.88f;
+            audioSource.pitch = 1f;
             audioSource.PlayOneShot(switchSound, 0.78f);
         }
     }

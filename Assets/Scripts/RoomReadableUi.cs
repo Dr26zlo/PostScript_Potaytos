@@ -117,19 +117,30 @@ public static class RoomReadableUi
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Clamp(needed, 180, canvas.rect.height * .3f));
         if (runner.dialogueText != null) runner.dialogueText.resizeTextForBestFit = true;
         if (runner.choicesContainer == null) return;
+        float replyWidth = Mathf.Min(440f, canvas.rect.width * .29f);
+        var replies = (RectTransform)runner.choicesContainer;
+        replies.anchorMin = replies.anchorMax = new Vector2(0, 1);
+        replies.pivot = new Vector2(0, 0);
+        replies.anchoredPosition = new Vector2((panel.rect.width - canvas.rect.width) * .5f + canvas.rect.width * .025f, 12);
         float height = 0;
         foreach (Transform child in runner.choicesContainer)
         {
             if (!child.gameObject.activeSelf) continue;
             var element = child.GetComponent<LayoutElement>();
             Text label = child.GetComponentInChildren<Text>();
-            if (element == null) continue;
-            element.preferredWidth=Mathf.Min(panel.rect.width*.48f,Mathf.Max(330,label!=null?label.preferredWidth+label.rectTransform.offsetMin.x-label.rectTransform.offsetMax.x:330));
-            element.preferredHeight = Mathf.Max(element.preferredWidth/6.8f, label != null ? label.preferredHeight + 36 : 72);
-            element.preferredHeight=Mathf.Max(72,element.preferredHeight);
+            if (element == null || label == null) continue;
+            element.minWidth = element.preferredWidth = replyWidth;
+            element.flexibleWidth = 0;
+            float padding = label.rectTransform.offsetMin.x - label.rectTransform.offsetMax.x;
+            var settings = label.GetGenerationSettings(new Vector2(replyWidth - padding, 0));
+            settings.fontSize = 23;
+            settings.resizeTextForBestFit = false;
+            float textHeight = label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, settings) / label.pixelsPerUnit;
+            element.preferredHeight = Mathf.Max(72, textHeight + 36);
             height += element.preferredHeight + 8;
         }
-        ((RectTransform)runner.choicesContainer).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(0, height - 8));
+        replies.sizeDelta = new Vector2(replyWidth, Mathf.Max(0, height - 8));
+        LayoutRebuilder.ForceRebuildLayoutImmediate(replies);
     }
 
     private static void Layout(RectTransform rect, Vector2 min, Vector2 max)
@@ -175,7 +186,7 @@ public static class RoomReadableUi
             if (shadow != null) shadow.enabled = false;
             text.raycastTarget = false;
             text.rectTransform.anchorMin = Vector2.zero; text.rectTransform.anchorMax = Vector2.one;
-            float sidePadding = paper != null && paper.sprite != null && paper.sprite.name == "answer-wide" ? 58 : 38;
+            float sidePadding = paper != null && paper.sprite != null && paper.sprite.name == "answer-wide" ? 30 : 28;
             text.rectTransform.offsetMin = new Vector2(sidePadding, 18); text.rectTransform.offsetMax = new Vector2(-sidePadding, -18);
         }
     }

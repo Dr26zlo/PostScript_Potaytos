@@ -37,5 +37,14 @@ public static class DemoBuild
    if(result.summary.result!=BuildResult.Succeeded)throw new Exception("Build failed: "+target);
   }
  }
+ public static void BuildWindows()
+ {
+  PrepareArt();PlayerSettings.productName="Postcript";
+  string root=Environment.GetEnvironmentVariable("NTO_BUILD_ROOT")??"/tmp/Postcript-Final";
+  Directory.CreateDirectory(root+"/Windows");
+  var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{"Assets/Scenes/SampleScene.unity"},target=BuildTarget.StandaloneWindows64,locationPathName=root+"/Windows/Postcript.exe",options=BuildOptions.None});
+  File.WriteAllText(root+"/Windows-result.txt",result.summary.result+" errors="+result.summary.totalErrors+" warnings="+result.summary.totalWarnings);
+  if(result.summary.result!=BuildResult.Succeeded)throw new Exception("Windows build failed");
+ }
  public static void PrepareAndBuild(){PrepareArt();BuildMac();}
 }

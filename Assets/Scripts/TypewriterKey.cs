@@ -45,7 +45,6 @@ public class TypewriterKey : MonoBehaviour
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
         }
-
         if (station == null)
             GetComponent<InteractiveObject>().onClick?.AddListener(OnKeyPressed);
     }

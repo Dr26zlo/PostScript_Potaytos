@@ -632,9 +632,6 @@ public sealed class TypewriterStation : MonoBehaviour
         }
         if (!zoomArea.CanType) return;
         DrawTutorial();
-        if (input.type == EventType.KeyDown && !input.control && !input.alt && !input.command &&
-            (char.IsLetter(input.character) || input.character == ' '))
-        { TryPrint(char.ToUpperInvariant(input.character)); input.Use(); }
         DrawPaper(orderNote, RoomStationsController.BackButton);
         var backStyle = RoomReadableUi.PaperLabel(Mathf.RoundToInt(17 * UiScale));
         backStyle.alignment = TextAnchor.MiddleCenter;

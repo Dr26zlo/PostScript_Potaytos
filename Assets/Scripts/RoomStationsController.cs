@@ -66,7 +66,13 @@ public sealed class RoomStationsController : MonoBehaviour
         if (IsOpen)
         {
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) { Close(); return; }
-            if (kind == 2) {HoverCards(world);if(selected>=0&&Input.GetMouseButtonDown(0)&&documents!=null){int index=page*4+selected;if(index<documents.Length)DemoDirector.Instance.ReadArchive(documents[index].id);return;}}
+            if (kind == 2)
+            {
+                HoverCards(world);
+                if (Input.GetMouseButtonDown(0) && cards.Count > 0 && cards[0].GetComponent<SpriteRenderer>().bounds.Contains(world))
+                    selected = 0;
+                if(selected>=0&&Input.GetMouseButtonDown(0)&&documents!=null){int index=page*4+selected;if(index<documents.Length)DemoDirector.Instance.ReadArchive(documents[index].id);return;}
+            }
             if (DemoDirector.Instance==null && Time.unscaledTime - openedAt > 0.3f && Input.GetMouseButtonDown(0) && !BoundsOf(panel).Contains(world)) Close();
             return;
         }
