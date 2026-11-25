@@ -69,7 +69,7 @@ public sealed class RoomStationsController : MonoBehaviour
             if (kind == 2)
             {
                 HoverCards(world);
-                if (Input.GetMouseButtonDown(0) && cards.Count > 0 && cards[0].GetComponent<SpriteRenderer>().bounds.Contains(world))
+                if (selected < 0 && Input.GetMouseButtonDown(0) && cards.Count > 0 && SpriteHit.Contains(cards[0].GetComponent<SpriteRenderer>(), world))
                     selected = 0;
                 if(selected>=0&&Input.GetMouseButtonDown(0)&&documents!=null){int index=page*4+selected;if(index<documents.Length)DemoDirector.Instance.ReadArchive(documents[index].id);return;}
             }
@@ -200,6 +200,9 @@ public sealed class RoomStationsController : MonoBehaviour
         ink.font = Resources.Load<Font>("Typewriter/Ink-Bold") ?? RoomReadableUi.Font;
         ink.text = title;
         ink.fontSize = 50;
+        ink.resizeTextForBestFit = true;
+        ink.resizeTextMinSize = 36;
+        ink.resizeTextMaxSize = 50;
         ink.fontStyle = FontStyle.Bold;
         ink.alignment = TextAnchor.UpperCenter;
         ink.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -219,7 +222,7 @@ public sealed class RoomStationsController : MonoBehaviour
             float edge = rests[i].y + b.max.y;
             if (Mathf.Abs(at.x - rests[i].x) < b.extents.x && at.y >= edge - .38f && at.y <= edge + .02f) { candidate = i; break; }
         }
-        if (candidate < 0 && selected >= 0 && cards[selected].GetComponent<SpriteRenderer>().bounds.Contains(world)) candidate = selected;
+        if (candidate < 0 && selected >= 0 && SpriteHit.Contains(cards[selected].GetComponent<SpriteRenderer>(),world)) candidate = selected;
         if (candidate != selected && candidate >= 0 && paperSound != null) audioSource.PlayOneShot(paperSound, .5f);
         selected = candidate;
         for (int i = 0; i < cardTitles.Count; i++)

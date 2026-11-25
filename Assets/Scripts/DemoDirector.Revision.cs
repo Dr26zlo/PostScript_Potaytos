@@ -8,6 +8,8 @@ public sealed partial class DemoDirector
     private bool paperAtWindow, paperBack;
     private string viewedPaper;
     private float moonInkAlpha;
+    private Vector2 documentScroll;
+    private int documentFontSize;
 
     private void NewOrderMenu()
     {
@@ -96,23 +98,17 @@ public sealed partial class DemoDirector
 
     private void DrawRevisionDocument(DemoDocument doc,Rect area)
     {
-        if(viewedPaper!=doc.id){viewedPaper=doc.id;paperAtWindow=false;paperBack=false;moonInkAlpha=0;}
-        var image=Resources.Load<Texture2D>("Demo/"+doc.png.Replace(".png",""));
-        Rect sheet=FitImage(area,image!=null?image.width/(float)image.height:1.4f);
-        if(image!=null)GUI.DrawTexture(sheet,image);else{GUI.color=new Color(.91f,.86f,.73f);GUI.DrawTexture(sheet,Texture2D.whiteTexture);GUI.color=Color.white;}
-        bool signed=doc.id=="daughter_letter";
-        if(!signed)
+        if(viewedPaper!=doc.id)
         {
-            var v=doc.inkRect??new[]{.12f,.17f,.76f,.66f};
-            var ink=new Rect(sheet.x+v[0]*sheet.width,sheet.y+v[1]*sheet.height,v[2]*sheet.width,v[3]*sheet.height);
-            var style=RoomReadableUi.PaperLabel(23);style.wordWrap=true;
-            string text=paperBack?"Отметка канцелярии":doc.title+"\n\n"+doc.text;
-            while(style.fontSize>12&&style.CalcHeight(new GUIContent(text),ink.width)>ink.height)style.fontSize--;
-            GUI.Label(ink,text,style);
-            if(!string.IsNullOrEmpty(doc.footer))GUI.Label(new Rect(sheet.x+sheet.width*.09f,sheet.y+sheet.height*.69f,sheet.width*.82f,sheet.height*.22f),doc.footer,RoomReadableUi.PaperLabel(18));
+            viewedPaper=doc.id;
+            paperAtWindow=false;
+            paperBack=false;
+            moonInkAlpha=0;
+            documentScroll=Vector2.zero;
         }
+        DrawReadablePaper(doc, area);
         Flags.Add(doc.id+"_read");
-        if(doc.id=="contract_end"){AddDocument("new_goal");Save();}
+        if(doc.id=="contract_end"&&!Flags.Contains("new_goal")){AddDocument("new_goal");Save();}
         if((doc.id=="old_case_copy"||doc.id=="old_tag_folded")&&Results.ContainsKey("burial"))Flags.Add("after_boy_read");
         if(!string.IsNullOrEmpty(doc.moon))
         {
@@ -121,10 +117,6 @@ public sealed partial class DemoDirector
             if(!string.IsNullOrEmpty(doc.moonBack)&&RoomReadableUi.PaperButton(new Rect(20,270,210,44),"Оборот"))paperBack=!paperBack;
             bool visible=paperAtWindow&&!FindObjectOfType<RoomLamp>().IsOn;
             if(Event.current.type==EventType.Repaint)moonInkAlpha=Mathf.MoveTowards(moonInkAlpha,visible?1:0,Time.unscaledDeltaTime*3);
-            var m=doc.moonRect??new[]{.12f,.70f,.70f,.18f};
-            var style=RoomReadableUi.PaperLabel(22,FontStyle.Bold);
-            RoomReadableUi.SetTextColor(style,new Color(.13f,.22f,.38f,moonInkAlpha));
-            GUI.Label(new Rect(sheet.x+sheet.width*m[0],sheet.y+sheet.height*m[1],sheet.width*m[2],sheet.height*m[3]),paperBack?doc.moonBack:doc.moon,style);
             if(visible){Flags.Add(doc.id+"_moon");if(paperBack)Flags.Add(doc.id+"_back");}
         }
         if(doc.id=="duck_pass"&&Flags.Contains("duck_pass_moon")&&Flags.Contains("o3_journal_read"))Flags.Add("duck_verified");
@@ -134,6 +126,86 @@ public sealed partial class DemoDirector
         {
             Flags.Add("burial_verified");AddDocument("old_case_copy");AddDocument("burial_contract_mark");
         }
-        if(doc.error)GUI.Label(new Rect(sheet.x+30,sheet.yMax-75,sheet.width-60,50),"Принято с расхождением",RoomReadableUi.PaperLabel(24,FontStyle.Bold));
+
     }
+    private static Texture2D DocumentImage(DemoDocument doc)
+    {
+        if(string.IsNullOrEmpty(doc.png))return null;
+        string path=doc.png.Replace("\\","/").Replace(".png","");
+        if(!path.StartsWith("Demo/"))path="Demo/"+path;
+        return Resources.Load<Texture2D>(path);
+    }
+
+    private void DrawReadablePaper(DemoDocument doc, Rect area)
+    {
+        Texture2D image=DocumentImage(doc);
+        float scale=RoomReadableUi.Scale;
+        documentFontSize=Mathf.RoundToInt(28*scale);
+        var body=RoomReadableUi.PaperLabel(documentFontSize);
+        body.font=Resources.Load<Font>("Typewriter/Ink-Bold")??body.font;
+        body.wordWrap=true;
+        body.richText=false;
+        body.padding=new RectOffset();
+        var title=RoomReadableUi.PaperLabel(Mathf.RoundToInt(30*scale),FontStyle.Bold);
+        title.wordWrap=true;
+        title.richText=false;
+        title.padding=new RectOffset();
+
+        float width=area.width-24*scale;
+        var bounds=doc.inkRect;
+        if(bounds==null||bounds.Length!=4)bounds=new[]{.12f,.16f,.76f,.68f};
+        float textWidth=width*bounds[2];
+        float headingHeight=title.CalcHeight(new GUIContent(doc.title),textWidth);
+        string text=paperBack?"Отметка канцелярии":doc.text??"";
+        float textHeight=body.CalcHeight(new GUIContent(text),textWidth);
+        float extra=string.IsNullOrEmpty(doc.moon)?0:85*scale;
+        if(!string.IsNullOrEmpty(doc.footer))extra+=90*scale;
+        if(doc.error)extra+=65*scale;
+        float aspect=image!=null?image.width/(float)image.height:1.4f;
+        float height=Mathf.Max(width/aspect,(headingHeight+textHeight+30*scale+extra)/bounds[3]);
+        if(doc.id=="daughter_letter")height=width*1351f/1059f;
+
+        documentScroll=GUI.BeginScrollView(area,documentScroll,new Rect(0,0,width,height));
+        Rect sheet=new Rect(0,0,width,height);
+        if(doc.id=="daughter_letter")DrawAssembledLetter(sheet);
+        else
+        {
+            if(image!=null)GUI.DrawTexture(sheet,image,ScaleMode.StretchToFill);
+            else
+            {
+                Color previous=GUI.color;GUI.color=new Color(.91f,.86f,.73f);
+                GUI.DrawTexture(sheet,Texture2D.whiteTexture);GUI.color=previous;
+            }
+            float x=width*bounds[0],y=height*bounds[1];
+            GUI.Label(new Rect(x,y,textWidth,headingHeight),doc.title,title);
+            y+=headingHeight+18*scale;
+            GUI.Label(new Rect(x,y,textWidth,textHeight),text,body);
+            y+=textHeight+18*scale;
+            if(!string.IsNullOrEmpty(doc.moon))
+            {
+                var hidden=RoomReadableUi.PaperLabel(documentFontSize,FontStyle.Bold);hidden.wordWrap=true;
+                RoomReadableUi.SetTextColor(hidden,new Color(.13f,.22f,.38f,moonInkAlpha));
+                GUI.Label(new Rect(x,y,textWidth,70*scale),paperBack?doc.moonBack:doc.moon,hidden);
+                y+=85*scale;
+            }
+            if(!string.IsNullOrEmpty(doc.footer))
+            {
+                GUI.Label(new Rect(x,y,textWidth,80*scale),doc.footer,body);y+=90*scale;
+            }
+            if(doc.error)GUI.Label(new Rect(x,y,textWidth,60*scale),"Принято с расхождением",body);
+        }
+        GUI.EndScrollView();
+    }
+
+    private void DrawAssembledLetter(Rect sheet)
+    {
+        var letter=Content.puzzles.First(x=>x.id=="letter_daughter");
+        float scale=sheet.width/letter.sheetWidth;
+        foreach(var piece in letter.pieces)
+        {
+            var image=Resources.Load<Texture2D>(piece.asset);
+            if(image!=null)GUI.DrawTexture(new Rect(piece.assembled[0]*scale,piece.assembled[1]*scale,piece.size[0]*scale,piece.size[1]*scale),image,ScaleMode.StretchToFill);
+        }
+    }
+
 }

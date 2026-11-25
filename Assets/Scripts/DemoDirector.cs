@@ -262,7 +262,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   var docs=Content.documents.Where(d=>Flags.Contains(d.id)&&(d.storage=="archive"?"archive":"board")==storage).OrderBy(d=>d.id=="archive_rules"?0:1).ToArray();
   if(inspected!=null)
   {
-   var doc=docs.First(d=>d.id==inspected);var image=Resources.Load<Texture2D>("Demo/Documents/"+doc.id);
+   var doc=Content.documents.FirstOrDefault(d=>d.id==inspected);
+   if(doc==null){inspected=null;return;}
    DrawRevisionDocument(doc,new Rect(Screen.width*.17f,52*s,Screen.width*.66f,Screen.height-140*s));
    if(RoomReadableUi.PaperButton(new Rect(20,20,150*s,42*s),journalReturn!=null?"К разговору":storage=="archive"?"К архиву":"К доске")){if(journalReturn!=null)CloseJournal();else inspected=null;}
   }
@@ -288,7 +289,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   for(int i=0;i<docs.Length;i++)
   {
    var doc=docs[i];Rect cell=new Rect(inner.x+(i%cols)*w+w*.1f,inner.y+(i/cols)*h+h*.1f,w*.8f,h*.8f);
-   var boardImage=Resources.Load<Texture2D>("Demo/"+doc.png.Replace(".png",""));Rect paper=FitImage(cell,boardImage!=null?boardImage.width/(float)boardImage.height:1.4f);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
+   var boardImage=DocumentImage(doc);Rect paper=FitImage(cell,boardImage!=null?boardImage.width/(float)boardImage.height:1.4f);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
    GUIUtility.RotateAroundPivot(angle,paper.center);var image=boardImage;
    if(image!=null){GUI.DrawTexture(paper,image);var t=RoomReadableUi.PaperLabel(Mathf.Max(10,Mathf.RoundToInt(paper.height*.07f)));t.wordWrap=true;GUI.Label(new Rect(paper.x+paper.width*.17f,paper.y+paper.height*.24f,paper.width*.65f,paper.height*.60f),doc.title+"\n"+doc.text,t);}
    else {GUI.color=new Color(.9f,.85f,.74f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));}
@@ -304,7 +305,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   archiveScroll=GUI.BeginScrollView(view,archiveScroll,new Rect(0,0,view.width-25*s,docs.Length*rowHeight));
   for(int i=0;i<docs.Length;i++)
   {
-   var row=new Rect(0,i*rowHeight,view.width-30*s,rowHeight-12*s);var image=Resources.Load<Texture2D>("Demo/Documents/"+docs[i].id);
+   var row=new Rect(0,i*rowHeight,view.width-30*s,rowHeight-12*s);var image=DocumentImage(docs[i]);
    if(image!=null)GUI.DrawTexture(new Rect(row.x+5*s,row.y,155*s,row.height),image,ScaleMode.ScaleToFit);
    if(RoomReadableUi.PaperButton(new Rect(row.x+175*s,row.y+15*s,row.width-180*s,row.height-30*s),docs[i].title))inspected=docs[i].id;
   }
