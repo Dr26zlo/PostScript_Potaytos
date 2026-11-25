@@ -35,13 +35,13 @@ public sealed class DemoDirector : MonoBehaviour
  }
  private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();door=FindObjectOfType<GuestDoor>();memory=gameObject.AddComponent<DemoMemoryView>();voice=gameObject.AddComponent<AudioSource>();voice.playOnAwake=false;boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
  private void OnNode(DialogueObject node){if(Mode=="phone" && node.speakerName!="Вы"){voice.Stop();voice.PlayOneShot(Resources.Load<AudioClip>("PhoneAudio/VoiceQuestion"),.5f);}}
- private void OnDialogueEnd(){movement.DialogueOverview=false;var done=afterDialogue;afterDialogue=null;done?.Invoke();}
+ private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
  private DialogueChoice Choice(string label,Action action)=>new DialogueChoice{choiceText=label,action=action};
  private void Say(string who,IEnumerable<string> lines,Action done)
  {
   DialogueObject first=null,last=null;foreach(string text in lines){var n=Node(who,text);if(first==null)first=n;if(last!=null)last.nextNode=n;last=n;}
-  if(Mode=="room")movement.DialogueOverview=true;
+  if(Mode=="room")movement.HoldDialogueOverview();
   afterDialogue=done;dialogue.StartDialogue(first);
  }
  public bool Available(string flag)=>string.IsNullOrEmpty(flag)||Flags.Contains(flag);
@@ -104,13 +104,13 @@ public sealed class DemoDirector : MonoBehaviour
  {
   if(Mode!="room" || dialogue.IsDialogueActive || machine.IsFocused || (RoomStationsController.Instance!=null && RoomStationsController.Instance.IsOpen))return;
   if(selected!=null && machine.FinishedSheetCount>0){machine.TryGiveNextSheet(guest);return;}
-  Portrait("neutral");movement.ResetZoom();movement.DialogueOverview=true;
+  Portrait("neutral");
   if(!Flags.Contains(order.id+"_met")){Flags.Add(order.id+"_met");Say(order.speaker,order.intro,Menu);}
   else Menu();
  }
  private void Menu()
  {
-  Mode="room";movement.DialogueOverview=true;var node=Node(order.speaker,"Что вы хотите уточнить?");
+  Mode="room";movement.HoldDialogueOverview();var node=Node(order.speaker,"Что вы хотите уточнить?");
   foreach(var q in order.questions)if(Available(q.requires))
   {
    var question=q;node.choices.Add(Choice(q.label,()=>
@@ -134,7 +134,7 @@ public sealed class DemoDirector : MonoBehaviour
  }
  private void TextMenu()
  {
-  movement.DialogueOverview=true;var node=Node(order.speaker,"Какой текст напечатать?");
+  movement.HoldDialogueOverview();var node=Node(order.speaker,"Какой текст напечатать?");
   var options=order.id=="conductor"&& !conductorBridgeFirst?order.options.Reverse():order.options.AsEnumerable();
   foreach(var opt in options)if(Available(opt.requires)){var option=opt;node.choices.Add(Choice(opt.label,()=>SelectOrder(option)));}
   node.choices.Add(Choice("Ещё вопросы",Menu));dialogue.StartDialogue(node);
@@ -142,14 +142,13 @@ public sealed class DemoDirector : MonoBehaviour
  private void OpenPuzzle(string id)
  {
   dialogue.EndDialogue();movement.ResetZoom();Mode="memory";movement.enabled=false;
-  memory.Open(Content.puzzles.First(p=>p.id==id),()=>{Mode="room";movement.enabled=true;movement.FocusOn(PortraitFocus.For(guest.transform));Menu();});
+  memory.Open(Content.puzzles.First(p=>p.id==id),()=>{Mode="room";movement.enabled=true;Menu();});
  }
  private void SelectOrder(DemoOption option){selected=option;guest.SetExpectedText(option.text,option.requiresLineBreak);machine.TakeOrder(guest);dialogue.EndDialogue();movement.ResetZoom();}
  private void Portrait(string emotion){if(guest==null||order==null)return;var pose=Resources.Load<Sprite>("Demo/Art/"+order.npc+(emotion=="neutral"?"":"-"+emotion));if(pose!=null)PortraitFocus.SetSprite(guest.transform,pose);}
  private bool Submit(string text)
  {
   if(selected==null || guest==null)return false;
-  movement.DialogueOverview=false;
   bool exact=guest.MatchesOrder(text);bool success=exact && selected.reward;
   Results[order.id]=exact?selected.id:"typo";
   if(exact)AddDocument(selected.document);else { var error=new DemoDocument{id="error_"+order.id,title="Лист с опечаткой · "+order.speaker,storage="archive",text=text+"\n\nКлиент получил лист с опечаткой. Награда не выдана."};var all=Content.documents.ToList();all.Add(error);Content.documents=all.ToArray();AddDocument(error.id);}machine.ReleaseOrder(guest);
@@ -189,12 +188,12 @@ public sealed class DemoDirector : MonoBehaviour
    if(asked.Count>0)node.choices.Add(Choice("Покажи договор",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
    dialogue.StartDialogue(node);
   };
-  if(imp!=null)movement.FocusOn(PortraitFocus.For(imp));Say("Имп",new[]{Content.imp.intro},menu);
+  Say("Имп",new[]{Content.imp.intro},menu);
   yield return new WaitUntil(()=>sequenceDone);
   if(imp!=null)imp.gameObject.SetActive(false);movement.ResetZoom();
  }
  public void CompletePuzzle(DemoPuzzle puzzle){Flags.Add(puzzle.id+"_complete");AddDocument(puzzle.onCompleteDocument);}
- private void InspectDocument(string id){dialogue.EndDialogue();movement.ResetZoom();Mode="room";OpenStorage(Content.documents.First(d=>d.id==id).storage);inspected=id;journalReturn=()=>{movement.FocusOn(PortraitFocus.For(guest.transform));Menu();};}
+ private void InspectDocument(string id){dialogue.EndDialogue();movement.ResetZoom();Mode="room";OpenStorage(Content.documents.First(d=>d.id==id).storage);inspected=id;journalReturn=Menu;}
  public bool IsReadingArchive => Mode=="archive"&&inspected!=null;
  public void ReadArchive(string id){if(Mode=="archive")inspected=id;}
  public void CloseJournal()

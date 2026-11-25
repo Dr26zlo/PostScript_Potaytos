@@ -88,22 +88,16 @@ public static class RoomReadableUi
         if (runner.choicesContainer != null)
         {
             var rect = (RectTransform)runner.choicesContainer;
-            rect.anchorMin = new Vector2(.04f, 1);
-            rect.anchorMax = new Vector2(.96f, 1);
+            rect.anchorMin = new Vector2(0, 1);
+            rect.anchorMax = new Vector2(1, 1);
             rect.pivot = new Vector2(.5f, 0);
             rect.anchoredPosition = new Vector2(0, 12);
-            rect.sizeDelta = new Vector2(0, 0);
+            rect.sizeDelta = Vector2.zero;
             rect.localScale = Vector3.one;
-            var commonBackground=runner.choicesContainer.GetComponent<Image>();if(commonBackground!=null)commonBackground.enabled=false;
-            var oldGroup = runner.choicesContainer.GetComponent<VerticalLayoutGroup>();
-            if(oldGroup!=null){oldGroup.enabled=false;Object.Destroy(oldGroup);}
-            var group = runner.choicesContainer.GetComponent<HorizontalLayoutGroup>();
-            if(group==null)group=runner.choicesContainer.gameObject.AddComponent<HorizontalLayoutGroup>();
-            group.padding = new RectOffset();
-            group.spacing = 10;
-            group.childAlignment = TextAnchor.MiddleLeft;
-            group.childControlHeight = group.childControlWidth = true;
-            group.childForceExpandHeight = group.childForceExpandWidth = false;
+            var background = rect.GetComponent<Image>();
+            if (background != null) background.enabled = false;
+            var sceneLayout = rect.GetComponent<LayoutGroup>();
+            if (sceneLayout != null) sceneLayout.enabled = false;
         }
     }
 
@@ -119,29 +113,43 @@ public static class RoomReadableUi
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Clamp(needed, 180, canvas.rect.height * .3f));
         if (runner.dialogueText != null) runner.dialogueText.resizeTextForBestFit = true;
         if (runner.choicesContainer == null) return;
-        var replies = (RectTransform)runner.choicesContainer;
-        replies.anchorMin = replies.anchorMax = new Vector2(0, 1);
-        replies.pivot = new Vector2(0, 0);
-        replies.anchoredPosition = new Vector2(0, 12);
-        int count=0;
-        foreach(Transform child in replies)if(child.gameObject.activeSelf)count++;
-        float width=(panel.rect.width-Mathf.Max(0,count-1)*10)/Mathf.Max(1,count);
-        float height=76;
-        foreach(Transform child in replies)
+        FitReplyRow((RectTransform)runner.choicesContainer, panel.rect.width);
+    }
+
+    private static void FitReplyRow(RectTransform replies, float panelWidth)
+    {
+        const float gap = 10f;
+        int count = 0;
+        foreach (Transform child in replies)
+            if (child.gameObject.activeSelf) count++;
+        if (count == 0) return;
+
+        float width = (panelWidth - (count - 1) * gap) / count;
+        float padding = Mathf.Clamp(width * .09f, 12f, 28f);
+        float height = 70f;
+        int index = 0;
+        foreach (RectTransform button in replies)
         {
-            if(!child.gameObject.activeSelf)continue;
-            var element=child.GetComponent<LayoutElement>();
-            var label=child.GetComponentInChildren<Text>();
-            if(element==null||label==null)continue;
-            element.minWidth=element.preferredWidth=width;
-            element.flexibleWidth=0;
-            var settings=label.GetGenerationSettings(new Vector2(width-56,0));
-            settings.fontSize=22;settings.resizeTextForBestFit=false;
-            height=Mathf.Max(height,label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text,settings)/label.pixelsPerUnit+32);
+            if (!button.gameObject.activeSelf) continue;
+            button.anchorMin = new Vector2(index / (float)count, 0);
+            button.anchorMax = new Vector2(++index / (float)count, 1);
+            float before = gap * (index - 1) / count;
+            float after = gap * (count - index) / count;
+            button.offsetMin = new Vector2(before, 0);
+            button.offsetMax = new Vector2(-after, 0);
+            button.localScale = Vector3.one;
+
+            var label = button.GetComponentInChildren<Text>();
+            if (label == null) continue;
+            label.rectTransform.offsetMin = new Vector2(padding, 14);
+            label.rectTransform.offsetMax = new Vector2(-padding, -14);
+            var settings = label.GetGenerationSettings(new Vector2(width - 2 * padding, 0));
+            settings.fontSize = label.resizeTextMaxSize;
+            settings.resizeTextForBestFit = false;
+            float textHeight = label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, settings) / label.pixelsPerUnit;
+            height = Mathf.Max(height, textHeight + 28);
         }
-        foreach(Transform child in replies)if(child.gameObject.activeSelf){var e=child.GetComponent<LayoutElement>();if(e!=null)e.preferredHeight=height;}
-        replies.sizeDelta=new Vector2(panel.rect.width,height);
-        LayoutRebuilder.ForceRebuildLayoutImmediate(replies);
+        replies.sizeDelta = new Vector2(0, height);
     }
 
     private static void Layout(RectTransform rect, Vector2 min, Vector2 max)

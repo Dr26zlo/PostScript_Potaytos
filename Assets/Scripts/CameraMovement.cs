@@ -37,7 +37,7 @@ public class CameraMovement : MonoBehaviour
     private float targetOrthoSize;
     private bool isZooming = false;
     public bool TutorialOverview { get; set; }
-    public bool DialogueOverview { get; set; }
+    private bool dialogueOverview;
     public Vector3 TutorialOverviewTarget { get; set; }
     public Transform CurrentFocus => zoomTarget;
     public bool HasFocus => isZooming && zoomTarget != null;
@@ -86,12 +86,12 @@ public class CameraMovement : MonoBehaviour
         Bounds bounds = backgroundRenderer.bounds;
         float aspect = cam.aspect;
         float maxSize = MaxOrthoSize(bounds, aspect);
-        float requestedSize = DialogueOverview ? defaultZoom : isZooming && zoomTarget != null ? targetOrthoSize : defaultZoom;
+        float requestedSize = isZooming && zoomTarget != null ? targetOrthoSize : defaultZoom;
         float targetSize = Mathf.Min(requestedSize, maxSize);
         cam.orthographicSize = Mathf.Min(maxSize,
             Mathf.Lerp(cam.orthographicSize, targetSize, Time.deltaTime * zoomSpeed));
 
-        Vector3 desired = DialogueOverview ? bounds.center : TutorialOverview ? TutorialOverviewTarget : isZooming && zoomTarget != null
+        Vector3 desired = dialogueOverview ? bounds.center : TutorialOverview ? TutorialOverviewTarget : isZooming && zoomTarget != null
             ? zoomTarget.position
             : Vector3.Lerp(bounds.center, cam.ViewportToWorldPoint(new Vector3(Input.mousePosition.x / Screen.width, Input.mousePosition.y / Screen.height, -transform.position.z)), mouseFollowStrength);
         desired.z = transform.position.z;
@@ -114,6 +114,7 @@ public class CameraMovement : MonoBehaviour
     public void FocusOn(Transform target, float minimumZoomSize)
     {
         if (target == null) return;
+        dialogueOverview = false;
         zoomTarget = target;
         isZooming = true;
         targetOrthoSize = Mathf.Max(zoomedInSize, minimumZoomSize);
@@ -133,8 +134,18 @@ public class CameraMovement : MonoBehaviour
             Mathf.Abs(cam.orthographicSize - targetSize) <= tolerance;
     }
 
+    public void HoldDialogueOverview()
+    {
+        if (dialogueOverview) return;
+        ResetZoom();
+        dialogueOverview = true;
+    }
+
+    public void ReleaseDialogueOverview() => dialogueOverview = false;
+
     public void ResetZoom()
     {
+        dialogueOverview = false;
         isZooming = false;
         zoomTarget = null;
         targetOrthoSize = defaultZoom;
