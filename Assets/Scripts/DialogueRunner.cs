@@ -22,6 +22,7 @@ public class DialogueRunner : MonoBehaviour
     private bool isDialogueActive = false;
     public bool IsDialogueActive => isDialogueActive;
     private DialogueObject currentNode;
+    private int choicePage;
     private Dictionary<string, int> choiceHistory = new Dictionary<string, int>();
 
     public UnityEvent<string> onChoiceSelected;
@@ -59,32 +60,31 @@ public class DialogueRunner : MonoBehaviour
         if (nameText != null) nameText.text = node.speakerName;
         if (dialogueText != null) dialogueText.text = node.dialogueText;
 
-        foreach (Transform child in choicesContainer)
-        {
-            child.gameObject.SetActive(false);
-            Destroy(child.gameObject);
-        }
-
-        if (node.choices.Count > 0)
-        {
-            foreach (var choice in node.choices)
-            {
-                GameObject btnObj = Instantiate(choiceButtonPrefab, choicesContainer);
-                var btnText = btnObj.GetComponentInChildren<Text>();
-                if (btnText != null) btnText.text = choice.choiceText;
-                RoomReadableUi.ConfigureChoice(btnObj);
-
-                var button = btnObj.GetComponent<Button>();
-                var capturedChoice = choice;
-                button.onClick.AddListener(() => OnChoiceClicked(capturedChoice));
-            }
-        } else
-        {
-            choicesContainer.gameObject.SetActive(false);
-        }
-        RoomReadableUi.FitContent(this);
+        choicePage=0;
+        DrawChoices();
         NodeShown?.Invoke(node);
         hiddenPosition = new Vector2(shownPosition.x, -panelRect.rect.height - 32f);
+    }
+
+    private void DrawChoices()
+    {
+        foreach(Transform child in choicesContainer){child.gameObject.SetActive(false);Destroy(child.gameObject);}
+        int total=currentNode.choices.Count;
+        choicesContainer.gameObject.SetActive(total>0);
+        int start=total<=4?0:choicePage==0?0:3+(choicePage-1)*2;
+        int capacity=total<=4?4:choicePage==0?3:2;
+        for(int i=start;i<Mathf.Min(total,start+capacity);i++)AddChoice(currentNode.choices[i]);
+        if(choicePage>0)AddChoice(new DialogueChoice{choiceText="← Назад",action=()=>{choicePage--;DrawChoices();}});
+        if(start+capacity<total)AddChoice(new DialogueChoice{choiceText="Ещё ответы →",action=()=>{choicePage++;DrawChoices();}});
+        RoomReadableUi.FitContent(this);
+    }
+
+    private void AddChoice(DialogueChoice choice)
+    {
+        var obj=Instantiate(choiceButtonPrefab,choicesContainer);
+        var label=obj.GetComponentInChildren<Text>();if(label!=null)label.text=choice.choiceText;
+        RoomReadableUi.ConfigureChoice(obj);
+        obj.GetComponent<Button>().onClick.AddListener(()=>OnChoiceClicked(choice));
     }
 
     public void OnScreenClicked()
