@@ -24,7 +24,7 @@ public sealed class RoomStationsController : MonoBehaviour
     private DemoDocument[] documents;private int page;
     public bool IsReading => DemoDirector.Instance != null && DemoDirector.Instance.IsReadingArchive;
     private float Scale => RoomReadableUi.Scale;
-    public static Rect BackButton => new Rect(16, 16, 150 * RoomReadableUi.Scale, 42 * RoomReadableUi.Scale);
+    public static Rect BackButton => RoomReadableUi.BackRect;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Register()
@@ -257,10 +257,7 @@ public sealed class RoomStationsController : MonoBehaviour
     {
         if (!IsOpen || IsReading) return;
         Sprite paper = dialogue != null ? dialogue.choiceButtonPrefab.GetComponent<Image>().sprite : null;
-        RoomReadableUi.DrawPaper(paper, BackButton);
-        var button = RoomReadableUi.PaperLabel(Mathf.RoundToInt(17 * Scale));
-        button.alignment = TextAnchor.MiddleCenter;
-        if (GUI.Button(BackButton, "Назад · Esc", button)) Close();
+        if(RoomReadableUi.BackButton())Close();
         var label = RoomReadableUi.PaperLabel(Mathf.RoundToInt(16 * Scale));
         label.alignment = TextAnchor.MiddleCenter;
         string title = kind == 1 ? "Доска заметок" : "Архив · наведите на верхний край карточки";

@@ -47,36 +47,15 @@ public sealed class DemoMemoryView : MonoBehaviour
  private static int StableHash(string value){unchecked{int hash=17;foreach(char c in value)hash=hash*31+c;return hash;}}
  private void MakeLetterPieces(System.Random rng,List<Rect> occupied)
  {
-  var source=Resources.Load<Texture2D>(puzzle.sheet);
-  if(source==null||!source.isReadable)throw new InvalidOperationException("The letter sheet must be imported as a readable texture");
-  int[] ys={0,240,530,source.height};
-  int[] splits={610,850,720};
-  const float scale=.39f;
-  Vector2 topLeft=new Vector2(640-source.width*scale*.5f,360-source.height*scale*.5f);
-  Color32[] original=source.GetPixels32();
-  for(int row=0;row<3;row++)for(int col=0;col<2;col++)
+  float scale=Mathf.Min(500f/puzzle.sheetHeight,800f/puzzle.sheetWidth);
+  Vector2 origin=new Vector2(640-puzzle.sheetWidth*scale*.5f,360-puzzle.sheetHeight*scale*.5f);
+  for(int i=0;i<puzzle.pieces.Length;i++)
   {
-   int sourceX=col==0?0:splits[row];
-   int width=col==0?splits[row]:source.width-splits[row],height=ys[row+1]-ys[row];
-   int sourceY=source.height-ys[row+1];
-   var cut=new Color32[width*height];
-   for(int y=0;y<height;y++)for(int x=0;x<width;x++)
-   {
-    Color32 pixel=original[(sourceY+y)*source.width+sourceX+x];
-    int left=col>0?5+Mathf.RoundToInt(3*Mathf.Sin(y*.07f+row*2)):0;
-    int right=col<1?5+Mathf.RoundToInt(3*Mathf.Sin(y*.09f+col*3)):0;
-    int bottom=row<2?5+Mathf.RoundToInt(3*Mathf.Sin(x*.08f+col)):0;
-    int top=row>0?5+Mathf.RoundToInt(3*Mathf.Sin(x*.1f+col*2)):0;
-    if(x<left||x>=width-right||y<bottom||y>=height-top)pixel.a=0;
-    cut[y*width+x]=pixel;
-   }
-   var paper=new Texture2D(width,height,TextureFormat.RGBA32,false);
-   paper.SetPixels32(cut);paper.filterMode=FilterMode.Bilinear;paper.Apply();
-   var piece=new Piece{row=row,col=col,group=state.pieces.Count,paper=paper,
-    sprite=Sprite.Create(paper,new Rect(0,0,width,height),new Vector2(.5f,.5f)),
-    home=topLeft+new Vector2(sourceX*scale,ys[row]*scale)};
-   piece.rect=Scatter(rng,paper,new Vector2(width*scale,height*scale),occupied);
-   state.pieces.Add(piece);
+   var data=puzzle.pieces[i];var paper=Resources.Load<Texture2D>(data.asset);
+   var sprite=Resources.Load<Sprite>(data.asset);
+   var part=new Piece{row=i/2,col=i%2,group=i,paper=paper,sprite=sprite,home=origin+new Vector2(data.assembled[0],data.assembled[1])*scale};
+   part.rect=Scatter(rng,paper,new Vector2(data.size[0],data.size[1])*scale,occupied);
+   state.pieces.Add(part);
   }
  }
  private Rect Scatter(System.Random rng,Texture2D texture,Vector2 size,List<Rect> occupied)
@@ -149,9 +128,8 @@ public sealed class DemoMemoryView : MonoBehaviour
   if(puzzle.mode=="memory")Picture("Последний слой — графитовый контур",container,Surface,Resources.Load<Sprite>("Demo/Memory/graphite-rim"),Color.white);
   Label("Название",container,new Rect(240,12,800,45),puzzle.title,24,Color.white);
   status=Label("Подсказка",container,new Rect(160,655,960,55),puzzle.hint,22,Color.white);
-  var runner=FindObjectOfType<DialogueRunner>();var button=Instantiate(runner.choiceButtonPrefab,container);button.name="Назад к клиенту";
-  var r=(RectTransform)button.transform;r.anchorMin=r.anchorMax=new Vector2(0,1);r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(20,-15);r.sizeDelta=new Vector2(260,66);
-  button.GetComponentInChildren<Text>().text="Назад к клиенту";RoomReadableUi.ConfigureChoice(button);button.GetComponent<Button>().onClick.AddListener(Close);
+  var back=Picture("Назад",ui.transform,new Rect(18,0,64,110),Resources.Load<Sprite>("Demo/UI/back-bookmark"),Color.white,true);
+  var backButton=back.gameObject.AddComponent<Button>();backButton.onClick.AddListener(Close);
   SyncVisuals(true);
  }
  private void AddVisual(int index,bool junk,Sprite sprite)
@@ -242,7 +220,16 @@ public sealed class DemoMemoryView : MonoBehaviour
   return false;
  }
  public void Close(){if(ui!=null)Destroy(ui);puzzle=null;drag=-1;var callback=closed;closed=null;callback?.Invoke();}
- private void OnDestroy(){if(ui!=null)Destroy(ui);foreach(var s in states.Values)foreach(var p in s.pieces){Destroy(p.sprite);Destroy(p.paper);}if(ovalMask!=null){Destroy(ovalMask.texture);Destroy(ovalMask);}}
+ private void OnDestroy()
+ {
+  if(ui!=null)Destroy(ui);
+  foreach(var saved in states.Values)foreach(var piece in saved.pieces)
+  {
+   if(piece.sprite!=null&&!piece.sprite.name.StartsWith("daughter_letter"))
+   {Destroy(piece.sprite);Destroy(piece.paper);}
+  }
+  if(ovalMask!=null){Destroy(ovalMask.texture);Destroy(ovalMask);}
+ }
 }
 public sealed class MemoryDragHandle : MonoBehaviour,IPointerDownHandler,IPointerUpHandler,IBeginDragHandler,IDragHandler,IEndDragHandler
 {

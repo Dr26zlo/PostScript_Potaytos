@@ -23,8 +23,17 @@ public static class RoomReadableUi
             state.textColor = color;
     }
 
+    public static Rect BackRect => new Rect(18, 0, 64 * Scale, 110 * Scale);
+    public static bool BackButton()
+    {
+        var sprite = Resources.Load<Sprite>("Demo/UI/back-bookmark");
+        if(sprite!=null)DrawPaper(sprite,BackRect);
+        return GUI.Button(BackRect,GUIContent.none,GUIStyle.none);
+    }
+
     public static bool PaperButton(Rect rect, string text, float fontScale = -1f)
     {
+        if(text=="К разговору"||text=="К архиву"||text=="К доске"||text=="Назад в комнату")return BackButton();
         var previous = GUI.color;
         GUI.color = rect.Contains(Event.current.mousePosition) ? new Color(.9f,.83f,.68f) : Color.white;
         if(buttonPaper!=null)DrawPaper(buttonPaper,rect);

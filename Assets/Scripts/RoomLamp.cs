@@ -18,6 +18,8 @@ public sealed class RoomLamp : MonoBehaviour
     private AudioSource audioSource;
     private AudioClip switchOnSound, switchOffSound;
     private bool isOn;
+    private bool storyBroken;
+    private float flashUntil;
     private readonly List<Light2D> accentLights = new List<Light2D>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -170,8 +172,11 @@ public sealed class RoomLamp : MonoBehaviour
         return light;
     }
 
+    public void BreakForStory(){storyBroken=true;isOn=false;ApplyState();}
+
     private void Update()
     {
+        if(storyBroken&&isOn&&Time.unscaledTime>=flashUntil){isOn=false;ApplyState();}
         if (windowLight != null) windowLight.intensity = Mathf.MoveTowards(windowLight.intensity, isOn ? .18f : 1.05f, Time.unscaledDeltaTime * 2f);
         if (moonLight != null) moonLight.intensity = Mathf.MoveTowards(moonLight.intensity, isOn ? .10f : .72f, Time.unscaledDeltaTime * 2f);
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
@@ -189,7 +194,7 @@ public sealed class RoomLamp : MonoBehaviour
 
     private void Toggle()
     {
-        isOn = !isOn;
+        if(storyBroken){isOn=true;flashUntil=Time.unscaledTime+.18f;}else isOn = !isOn;
         ApplyState();
         AudioClip switchSound = isOn ? switchOnSound : switchOffSound;
         if (switchSound != null)

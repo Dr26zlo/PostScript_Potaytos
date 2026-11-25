@@ -553,7 +553,7 @@ public sealed class TypewriterStation : MonoBehaviour
         string hint = !hasSheet ? "Вставьте лист, чтобы начать печать." :
             line + 1 == Lines ? "Последняя строка · снимите готовый лист." :
             column == Columns ? "Строка заполнена · потяните рычаг вправо." :
-            "Рычаг вправо — новая строка · Esc — назад";
+            "Рычаг вправо — новая строка";
         var hintStyle = PaperLabel(PaperInk, Mathf.RoundToInt(14 * scale));
         hintStyle.wordWrap = true;
         GUI.Label(new Rect(left, area.y + 50f * scale, area.width - inset * 2f, 25f * scale), hint, hintStyle);
@@ -632,10 +632,7 @@ public sealed class TypewriterStation : MonoBehaviour
         }
         if (!zoomArea.CanType) return;
         DrawTutorial();
-        DrawPaper(orderNote, RoomStationsController.BackButton);
-        var backStyle = RoomReadableUi.PaperLabel(Mathf.RoundToInt(17 * UiScale));
-        backStyle.alignment = TextAnchor.MiddleCenter;
-        if (GUI.Button(RoomStationsController.BackButton, "Назад · Esc", backStyle)) zoomArea.ExitTypewriterMode();
+        if(RoomReadableUi.BackButton())zoomArea.ExitTypewriterMode();
         DrawLineBreakHint();
     }
 }

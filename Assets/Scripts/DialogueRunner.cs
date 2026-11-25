@@ -23,6 +23,18 @@ public class DialogueRunner : MonoBehaviour
     public bool IsDialogueActive => isDialogueActive;
     private DialogueObject currentNode;
     private int choicePage;
+    private string fullText;
+    private float revealedCharacters;
+    private bool revealing;
+    private void Update()
+    {
+        if(!isDialogueActive||!revealing)return;
+        revealedCharacters+=Time.unscaledDeltaTime*110f;
+        int count=Mathf.Min(fullText.Length,Mathf.FloorToInt(revealedCharacters));
+        dialogueText.text=fullText.Substring(0,count);
+        if(count==fullText.Length){revealing=false;choicesContainer.gameObject.SetActive(currentNode.choices.Count>0);}
+    }
+
     private Dictionary<string, int> choiceHistory = new Dictionary<string, int>();
 
     public UnityEvent<string> onChoiceSelected;
@@ -62,6 +74,10 @@ public class DialogueRunner : MonoBehaviour
 
         choicePage=0;
         DrawChoices();
+        fullText=node.dialogueText??"";
+        revealedCharacters=0;
+        revealing=dialogueText!=null&&fullText.Length>0;
+        if(revealing){dialogueText.text="";choicesContainer.gameObject.SetActive(false);}
         NodeShown?.Invoke(node);
         hiddenPosition = new Vector2(shownPosition.x, -panelRect.rect.height - 32f);
     }
@@ -90,6 +106,7 @@ public class DialogueRunner : MonoBehaviour
     public void OnScreenClicked()
     {
         if (!isDialogueActive) return;
+        if(revealing){dialogueText.text=fullText;revealing=false;choicesContainer.gameObject.SetActive(currentNode.choices.Count>0);return;}
 
         if (currentNode != null && currentNode.choices.Count > 0) return;
 

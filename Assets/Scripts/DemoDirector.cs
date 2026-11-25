@@ -6,7 +6,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public sealed class DemoDirector : MonoBehaviour
+public sealed partial class DemoDirector : MonoBehaviour
 {
  public static DemoDirector Instance { get; private set; }
  public DemoContent Content { get; private set; }
@@ -49,12 +49,13 @@ public sealed class DemoDirector : MonoBehaviour
  public void Begin(bool resume)
  {
   resumed=resume;Flags.Clear();Results.Clear();Step=0;conductorBridgeFirst=UnityEngine.Random.value<.5f;
-  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));Step=save.step;if(save.flowVersion<2&&Step>6)Step++;foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){Step=0;Flags.Clear();Results.Clear();}
+  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));Step=save.step;if(!string.IsNullOrEmpty(save.beat))Step=Array.IndexOf(Content.flow,save.beat);else if(save.flowVersion<3)Step=0;Step=Mathf.Max(0,Step);foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Where(x=>!save.errors.Any(y=>y.id==x.id)).Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){Step=0;Flags.Clear();Results.Clear();}
+  if(Flags.Contains("lamp_broken"))FindObjectOfType<RoomLamp>().BreakForStory();
   foreach(var prior in Content.orders)if(Results.ContainsKey(prior.id)&&prior.options.Any(o=>o.id==Results[prior.id]&&o.reward)){var reward=FindReward(prior.reward);if(reward!=null)reward.SetActive(true);}
-  foreach(string id in new[]{"archive_rules","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
+  foreach(string id in new[]{"archive_rules","yard_register","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
   Mode="room";movement.enabled=true;started=true;StartCoroutine(Flow());
  }
- private void Save(){try{File.WriteAllText(SavePath,JsonUtility.ToJson(new DemoSave{step=Step,flowVersion=2,flags=Flags.ToArray(),results=Results.Select(p=>p.Key+"="+p.Value).ToArray(),errors=Content.documents.Where(d=>d.id.StartsWith("error_")).ToArray()}));}catch(Exception ex){Debug.LogWarning("Не удалось сохранить демо: "+ex.Message);}}
+ private void Save(){try{File.WriteAllText(SavePath,JsonUtility.ToJson(new DemoSave{step=Step,flowVersion=3,beat=Step<Content.flow.Length?Content.flow[Step]:"ending",flags=Flags.ToArray(),results=Results.Select(p=>p.Key+"="+p.Value).ToArray(),errors=Content.documents.Where(d=>d.id.StartsWith("error_")||d.id=="duck_filing"||d.id=="old_burial_work").ToArray()}));}catch(Exception ex){Debug.LogWarning("Не удалось сохранить демо: "+ex.Message);}}
  private IEnumerator Flow()
  {
   for(;Step<Content.flow.Length;Step++)
@@ -79,9 +80,10 @@ public sealed class DemoDirector : MonoBehaviour
     guidance.SetStage(null);
    }
    else if(beat.StartsWith("call_")){yield return CallOrder(beat.Substring(5));}
-   else if(beat=="wife_call"){yield return Phone(Content.wife,()=>{AddDocument("wife_call");AddDocument("work_log");});}
-   else if(beat=="imp"){yield return ImpScene();}
-   else if(beat=="ending"){AddDocument("contract_end");Mode="room";OpenJournal();inspected="contract_end";yield return new WaitUntil(()=>Mode=="ending");movement.enabled=false;Save();yield break;}
+   else if(beat=="wife_call"){yield return Phone(Content.wife.Concat(new[]{"Вчера я был здесь. До самой ночи"}).ToArray(),()=>{AddDocument("wife_call");AddDocument("work_log");});}
+   else if(beat=="imp"){yield return NewImpScene(false);}
+   else if(beat=="imp_return"){yield return NewImpScene(true);}
+   else if(beat=="ending"){Mode="room";yield return new WaitUntil(()=>Flags.Contains("shift_finished"));Mode="ending";Save();yield break;}
    else {order=Content.orders.FirstOrDefault(o=>o.id==beat);if(order!=null)yield return OrderVisit();}
   }
  }
@@ -90,11 +92,14 @@ public sealed class DemoDirector : MonoBehaviour
   var prefab=Resources.Load<GameObject>("Demo/Client");var obj=Instantiate(prefab);guest=obj.GetComponent<Guest>();guest.name=order.speaker;selected=null;
   var texture=Resources.Load<Sprite>("Demo/Art/"+order.npc);var renderer=guest.GetComponent<SpriteRenderer>();
   if(texture!=null){float height=renderer.bounds.size.y;renderer.sprite=texture;float newHeight=texture.bounds.size.y;guest.transform.localScale=Vector3.one*(height/newHeight);}
-  var reward=FindReward(order.reward);guest.PrepareArrival(reward,door);guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
+  var reward=string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
+  if(order.papers!=null)foreach(var id in order.papers)AddDocument(id);
+  guest.PrepareArrival(reward,door);guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
   yield return new WaitUntil(()=>guest==null);Mode="room";order=null;
  }
  private GameObject FindReward(string key)
  {
+  var existing=FindObjectsOfType<DemoReward>(true).FirstOrDefault(x=>x.Key==key);if(existing!=null)return existing.gameObject;
   string name=key=="glass_fish"?"Стеклянная рыба":key=="clock"?"Часы":null;
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name==name){DemoReward.Attach(t.gameObject,key);return t.gameObject;}
   var sprite=Resources.Load<Sprite>("Demo/Art/"+key);if(sprite==null)return null;
@@ -103,14 +108,18 @@ public sealed class DemoDirector : MonoBehaviour
  public void InteractGuest()
  {
   if(Mode!="room" || dialogue.IsDialogueActive || machine.IsFocused || (RoomStationsController.Instance!=null && RoomStationsController.Instance.IsOpen))return;
-  if(selected!=null && machine.FinishedSheetCount>0){machine.TryGiveNextSheet(guest);return;}
+  if(selected!=null && machine.FinishedSheetCount>0){if(!Available(order.verification)){Say("Вы",new[]{order.verifyHint},null);return;}machine.TryGiveNextSheet(guest);return;}
   Portrait("neutral");
-  if(!Flags.Contains(order.id+"_met")){Flags.Add(order.id+"_met");Say(order.speaker,order.intro,Menu);}
+  if(!Flags.Contains(order.id+"_met")){
+   Flags.Add(order.id+"_met");
+   if(order.id=="burial")Say(order.speaker,new[]{order.intro[0]},()=>Say("Вы",new[]{order.intro[1]},()=>Say(order.speaker,new[]{order.intro[2]},Menu)));
+   else Say(order.speaker,order.intro,Menu);
+  }
   else Menu();
  }
  private void Menu()
  {
-  Mode="room";movement.HoldDialogueOverview();var node=Node(order.speaker,"Что вы хотите уточнить?");
+  Mode="room";if(order.branches!=null&&order.branches.Length>0){NewOrderMenu();return;}movement.HoldDialogueOverview();var node=Node(order.speaker,"Что вы хотите уточнить?");
   foreach(var q in order.questions)if(Available(q.requires))
   {
    var question=q;node.choices.Add(Choice(q.label,()=>
@@ -151,7 +160,11 @@ public sealed class DemoDirector : MonoBehaviour
   if(selected==null || guest==null)return false;
   bool exact=guest.MatchesOrder(text);bool success=exact && selected.reward;
   Results[order.id]=exact?selected.id:"typo";
-  if(exact)AddDocument(selected.document);else { var error=new DemoDocument{id="error_"+order.id,title="Лист с опечаткой · "+order.speaker,storage="archive",text=text+"\n\nКлиент получил лист с опечаткой. Награда не выдана."};var all=Content.documents.ToList();all.Add(error);Content.documents=all.ToArray();AddDocument(error.id);}machine.ReleaseOrder(guest);
+  if(!string.IsNullOrEmpty(order.resultPaper)){
+   var result=Content.documents.First(x=>x.id==order.resultPaper);result.text=text;result.error=!exact;AddDocument(result.id);
+  }else if(exact)AddDocument(selected.document);
+  else {var error=new DemoDocument{id="error_"+order.id,title="Лист с опечаткой · "+order.speaker,storage="archive",text=text,error=true};Content.documents=Content.documents.Concat(new[]{error}).ToArray();AddDocument(error.id);}
+  machine.ReleaseOrder(guest);
   var answer=Node(order.speaker,exact?selected.response:"В тексте ошибка. Я заберу лист, но воспользоваться им не смогу.");
   Portrait(success?"happy":"angry");guest.CompleteDemo(answer,success);return true;
  }
@@ -198,6 +211,7 @@ public sealed class DemoDirector : MonoBehaviour
  public void ReadArchive(string id){if(Mode=="archive")inspected=id;}
  public void CloseJournal()
  {
+  Save();
   if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.Hide();
   if(storage=="board"&&Flags.Contains("tutorial_board_opened"))Flags.Add("tutorial_board_done");
   if(storage=="archive"&&Flags.Contains("tutorial_archive_opened"))Flags.Add("tutorial_archive_done");
@@ -219,6 +233,7 @@ public sealed class DemoDirector : MonoBehaviour
  public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=true;movement.FocusOn(reward.transform);Say("Вы",new[]{reward.Description},CloseReward);}
  private void OnGUI()
  {
+  DrawRevisionControls();
   float s=RoomReadableUi.Scale;var label=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*s));label.wordWrap=true;
   if(Mode=="welcome" || Mode=="ending")
   {
@@ -237,6 +252,7 @@ public sealed class DemoDirector : MonoBehaviour
   }
   if(Mode=="reward")
   {
+   if(RoomReadableUi.BackButton()){CloseReward();return;}
    if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1))CloseReward();
    return;
   }
@@ -247,23 +263,7 @@ public sealed class DemoDirector : MonoBehaviour
   if(inspected!=null)
   {
    var doc=docs.First(d=>d.id==inspected);var image=Resources.Load<Texture2D>("Demo/Documents/"+doc.id);
-   if(doc.id=="archive_rules")
-   {
-    var sheet=new Rect(Screen.width*.22f,35*s,Screen.width*.56f,Screen.height-75*s);
-    GUI.DrawTexture(sheet,Resources.Load<Texture2D>("Demo/UI/rules-paper"),ScaleMode.StretchToFill);
-    var title=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*s),FontStyle.Bold);title.alignment=TextAnchor.MiddleCenter;
-    GUI.Label(new Rect(sheet.x+30*s,sheet.y+30*s,sheet.width-60*s,55*s),doc.title,title);
-    var rules=RoomReadableUi.PaperLabel(Mathf.RoundToInt(20*s));rules.wordWrap=true;
-    GUI.Label(new Rect(sheet.x+90*s,sheet.y+95*s,sheet.width-180*s,sheet.height-130*s),doc.text,rules);
-   }
-   else if(image!=null)GUI.DrawTexture(new Rect(Screen.width*.22f,50*s,Screen.width*.56f,Screen.height-130*s),image,ScaleMode.ScaleToFit);
-   else
-   {
-    var sheet=new Rect(Screen.width*.2f,70*s,Screen.width*.6f,Screen.height-150*s);
-    GUI.color=new Color(.91f,.86f,.73f);GUI.DrawTexture(sheet,Texture2D.whiteTexture);GUI.color=Color.white;
-    GUI.Label(new Rect(sheet.x+35*s,sheet.y+35*s,sheet.width-70*s,sheet.height-130*s),doc.title+"\n\n"+doc.text,label);
-    var stamp=Resources.Load<Texture2D>("Demo/Documents/error_overlay");if(stamp!=null)GUI.DrawTexture(new Rect(sheet.x+25*s,sheet.yMax-100*s,sheet.width-50*s,75*s),stamp,ScaleMode.ScaleToFit);
-   }
+   DrawRevisionDocument(doc,new Rect(Screen.width*.17f,52*s,Screen.width*.66f,Screen.height-140*s));
    if(RoomReadableUi.PaperButton(new Rect(20,20,150*s,42*s),journalReturn!=null?"К разговору":storage=="archive"?"К архиву":"К доске")){if(journalReturn!=null)CloseJournal();else inspected=null;}
   }
   else
@@ -288,9 +288,9 @@ public sealed class DemoDirector : MonoBehaviour
   for(int i=0;i<docs.Length;i++)
   {
    var doc=docs[i];Rect cell=new Rect(inner.x+(i%cols)*w+w*.1f,inner.y+(i/cols)*h+h*.1f,w*.8f,h*.8f);
-   Rect paper=FitImage(cell,1600f/1040);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
-   GUIUtility.RotateAroundPivot(angle,paper.center);var image=Resources.Load<Texture2D>("Demo/Documents/"+doc.id);
-   if(image!=null)GUI.DrawTexture(paper,image);
+   var boardImage=Resources.Load<Texture2D>("Demo/"+doc.png.Replace(".png",""));Rect paper=FitImage(cell,boardImage!=null?boardImage.width/(float)boardImage.height:1.4f);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
+   GUIUtility.RotateAroundPivot(angle,paper.center);var image=boardImage;
+   if(image!=null){GUI.DrawTexture(paper,image);var t=RoomReadableUi.PaperLabel(Mathf.Max(10,Mathf.RoundToInt(paper.height*.07f)));t.wordWrap=true;GUI.Label(new Rect(paper.x+paper.width*.17f,paper.y+paper.height*.24f,paper.width*.65f,paper.height*.60f),doc.title+"\n"+doc.text,t);}
    else {GUI.color=new Color(.9f,.85f,.74f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));}
    float pinSize=Mathf.Min(34*s,paper.height*.12f);if(pin!=null)GUI.DrawTexture(new Rect(paper.center.x-pinSize/2,paper.y+2,pinSize,pinSize),pin,ScaleMode.ScaleToFit);
    GUI.matrix=matrix;
