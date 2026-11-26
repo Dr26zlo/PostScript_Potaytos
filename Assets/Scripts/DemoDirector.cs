@@ -21,6 +21,7 @@ public sealed partial class DemoDirector : MonoBehaviour
  private static bool autoStart;
  private DemoReward inspectedReward;private Vector2 archiveScroll;
  private AudioSource boardPaperAudio;
+ private bool wifeMessageActive;
  private bool conductorBridgeFirst;
  private DemoGuidance guidance;private string storage="board";private bool resumed;
  private Transform imp; private DemoMemoryView memory; private AudioSource voice;
@@ -80,7 +81,7 @@ public sealed partial class DemoDirector : MonoBehaviour
     guidance.SetStage(null);
    }
    else if(beat.StartsWith("call_")){yield return CallOrder(beat.Substring(5));}
-   else if(beat=="wife_call"){yield return Phone(Content.wife.Concat(new[]{"Вчера я был здесь. До самой ночи"}).ToArray(),()=>{AddDocument("wife_call");AddDocument("work_log");});}
+   else if(beat=="wife_call"){yield return WifeMessage();}
    else if(beat=="imp"){yield return NewImpScene(false);}
    else if(beat=="imp_return"){yield return NewImpScene(true);}
    else if(beat=="ending"){Mode="room";yield return new WaitUntil(()=>Flags.Contains("shift_finished"));Mode="ending";Save();yield break;}
@@ -93,7 +94,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   var texture=Resources.Load<Sprite>("Demo/Art/"+order.npc);var renderer=guest.GetComponent<SpriteRenderer>();
   if(texture!=null){float height=renderer.bounds.size.y;renderer.sprite=texture;float newHeight=texture.bounds.size.y;guest.transform.localScale=Vector3.one*(height/newHeight);}
   var reward=string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
-  if(order.papers!=null)foreach(var id in order.papers)AddDocument(id);
+  if(order.id=="doors")AddDocument("o3_journal");
+  if(Flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
   guest.PrepareArrival(reward,door);guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
   yield return new WaitUntil(()=>guest==null);Mode="room";order=null;
  }
@@ -108,10 +110,12 @@ public sealed partial class DemoDirector : MonoBehaviour
  public void InteractGuest()
  {
   if(Mode!="room" || dialogue.IsDialogueActive || machine.IsFocused || (RoomStationsController.Instance!=null && RoomStationsController.Instance.IsOpen))return;
-  if(selected!=null && machine.FinishedSheetCount>0){if(!Available(order.verification)){Say("Вы",new[]{order.verifyHint},null);return;}machine.TryGiveNextSheet(guest);return;}
+  if(selected!=null && machine.FinishedSheetCount>0){if(!Available(order.verification)){Say(order.id=="duck"?order.speaker:"Вы",new[]{order.verifyHint},null);return;}machine.TryGiveNextSheet(guest);return;}
   Portrait("neutral");
   if(!Flags.Contains(order.id+"_met")){
    Flags.Add(order.id+"_met");
+   if(order.id=="duck")Flags.Add("uv_flashlight");
+   if(order.papers!=null)foreach(var id in order.papers)AddDocument(id);
    if(order.id=="burial")Say(order.speaker,new[]{order.intro[0]},()=>Say("Вы",new[]{order.intro[1]},()=>Say(order.speaker,new[]{order.intro[2]},Menu)));
    else Say(order.speaker,order.intro,Menu);
   }
@@ -133,7 +137,8 @@ public sealed partial class DemoDirector : MonoBehaviour
     else
     {
      AddDocument(question.inspect);AddDocument(question.document);
-     Action done=()=>{if(!string.IsNullOrEmpty(question.inspect))InspectDocument(question.inspect);else Menu();};
+    if(question.document=="work_log")Flags.Add("work_log_witness");
+     Action done=()=>{if(!string.IsNullOrEmpty(question.inspect))InspectDocument(question.inspect, Menu);else Menu();};
      if(!string.IsNullOrEmpty(question.answer))Say(order.speaker,new[]{question.answer},done);else done();
     }
    }));
@@ -159,9 +164,12 @@ public sealed partial class DemoDirector : MonoBehaviour
  {
   if(selected==null || guest==null)return false;
   bool exact=guest.MatchesOrder(text);bool success=exact && selected.reward;
+  if(order.id=="burial")Results["burial_choice"]=selected.id;
   Results[order.id]=exact?selected.id:"typo";
   if(!string.IsNullOrEmpty(order.resultPaper)){
    var result=Content.documents.First(x=>x.id==order.resultPaper);result.text=text;result.error=!exact;AddDocument(result.id);
+   if(order.id=="burial" && exact && selected.id=="copy")Flags.Remove("old_tag_folded");
+   else if(order.id=="burial")Flags.Remove("old_case_copy");
   }else if(exact)AddDocument(selected.document);
   else {var error=new DemoDocument{id="error_"+order.id,title="Лист с опечаткой · "+order.speaker,storage="archive",text=text,error=true};Content.documents=Content.documents.Concat(new[]{error}).ToArray();AddDocument(error.id);}
   machine.ReleaseOrder(guest);
@@ -179,44 +187,48 @@ public sealed partial class DemoDirector : MonoBehaviour
  private IEnumerator Phone(string[] lines,Action done)
  {
   var call=GetComponent<RoomPhoneCall>();if(call==null)call=gameObject.AddComponent<RoomPhoneCall>();
-  call.SetConversation(lines);Mode="phone";yield return call.RingAndWait();done();Mode="room";
+  call.SetConversation(lines);yield return call.RingAndWait(()=>Mode="phone");done();Mode="room";
  }
- private IEnumerator ImpScene()
+ private IEnumerator WifeMessage()
  {
-  if(imp!=null)imp.gameObject.SetActive(true);
-  var asked=new HashSet<string>();
-  Action menu=null;
-  menu=()=>
-  {
-   var node=Node("Имп","Что ещё хотите узнать?");
-   foreach(var entry in Content.imp.choices)if(!asked.Contains(entry.label))
-   {
-    var question=entry;node.choices.Add(Choice(entry.label,()=>{asked.Add(question.label);Say("Имп",new[]{question.answer},menu);}));
-   }
-   string outcome=Results.ContainsKey("doors")?Results["doors"]:null;
-   string specialQuestion=outcome=="preserve"?Content.imp.preserveQuestion:outcome=="erase"?Content.imp.eraseQuestion:null;
-   string specialAnswer=outcome=="preserve"?Content.imp.preserveAnswer:outcome=="erase"?Content.imp.eraseAnswer:null;
-   if(!string.IsNullOrEmpty(specialQuestion)&&!asked.Contains(specialQuestion))
-    node.choices.Add(Choice(specialQuestion,()=>{asked.Add(specialQuestion);Say("Имп",new[]{specialAnswer},menu);}));
-   if(asked.Count>0)node.choices.Add(Choice("Покажи договор",()=>Say("Имп",new[]{Content.imp.outro},()=>{AddDocument(Content.imp.document);sequenceDone=true;})));
-   dialogue.StartDialogue(node);
-  };
-  Say("Имп",new[]{Content.imp.intro},menu);
-  yield return new WaitUntil(()=>sequenceDone);
-  if(imp!=null)imp.gameObject.SetActive(false);movement.ResetZoom();
+  var call=GetComponent<RoomPhoneCall>();if(call==null)call=gameObject.AddComponent<RoomPhoneCall>();
+  if(Flags.Contains("work_log"))Flags.Add("work_log_witness");
+  call.SetMessage("Жена", Content.wife[0], "Вчера я был здесь. До самой ночи");
+  yield return call.RingAndWait(() => { Mode="phone"; wifeMessageActive=true; });
+  wifeMessageActive=false;
+  AddDocument("wife_call");
+  AddDocument("work_log");
+  Mode="room";
  }
  public void CompletePuzzle(DemoPuzzle puzzle){Flags.Add(puzzle.id+"_complete");AddDocument(puzzle.onCompleteDocument);}
- private void InspectDocument(string id){dialogue.EndDialogue();movement.ResetZoom();Mode="room";OpenStorage(Content.documents.First(d=>d.id==id).storage);inspected=id;journalReturn=Menu;}
+ private void InspectDocument(string id, Action onClose = null)
+ {
+  dialogue.EndDialogue();
+  movement.ResetZoom();
+  movement.enabled=false;
+  Mode="document";
+  viewedPaper=null;
+  inspected=id;
+  journalReturn=onClose;
+ }
  public bool IsReadingArchive => Mode=="archive"&&inspected!=null;
- public void ReadArchive(string id){if(Mode=="archive")inspected=id;}
+ public void ReadArchive(string id){if(Mode=="archive"){viewedPaper=null;inspected=id;}}
  public void CloseJournal()
  {
+  if(Mode!="document")
+  {
+   if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.Hide();
+   if(storage=="board"&&Flags.Contains("tutorial_board_opened"))Flags.Add("tutorial_board_done");
+   if(storage=="archive"&&Flags.Contains("tutorial_archive_opened"))Flags.Add("tutorial_archive_done");
+  }
+  inspected=null;
+  viewedPaper=null;
+  Mode=Flags.Contains("shift_finished")?"ending":"room";
+  movement.enabled=Mode=="room";
   Save();
-  if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.Hide();
-  if(storage=="board"&&Flags.Contains("tutorial_board_opened"))Flags.Add("tutorial_board_done");
-  if(storage=="archive"&&Flags.Contains("tutorial_archive_opened"))Flags.Add("tutorial_archive_done");
-  if(journalReturn!=null){var callback=journalReturn;journalReturn=null;Mode="room";movement.enabled=true;callback();return;}
-  Mode=Step<Content.flow.Length&&Content.flow[Step]=="ending"?"ending":"room";movement.enabled=Mode=="room";
+  var callback=journalReturn;
+  journalReturn=null;
+  callback?.Invoke();
  }
  public void OpenJournal()=>OpenStorage("board");
  public void OpenArchive()=>OpenStorage("archive");
@@ -226,7 +238,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(guidance!=null&&guidance.Stage=="board"&&place!="board")return;
   if(guidance!=null&&guidance.Stage=="archive"&&place!="archive")return;
   storage=place=="archive"?"archive":"board";Mode=storage=="archive"?"archive":"journal";inspected=null;movement.enabled=false;
-  if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(Content.documents.Where(d=>Flags.Contains(d.id)&&d.storage=="archive").OrderBy(d=>d.id=="archive_rules"?0:1).ToArray());
+  if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(Content.documents.Where(d=>Flags.Contains(d.id)&&d.storage=="archive").OrderBy(d=>d.id=="archive_rules"?0:d.id=="yard_register"?1:2).ToArray());
   Flags.Add(storage=="archive"?"tutorial_archive_opened":"tutorial_board_opened");
  }
  public void CloseReward(){afterDialogue=null;dialogue.EndDialogue();Mode="room";movement.enabled=true;movement.ResetZoom();inspectedReward=null;}
@@ -256,21 +268,39 @@ public sealed partial class DemoDirector : MonoBehaviour
    if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1))CloseReward();
    return;
   }
-  if(Mode!="journal"&&Mode!="archive")return;
+  if(wifeMessageActive)
+  {
+   var date = new Rect(Screen.width*.40f,25*s,Screen.width*.20f,40*s);
+   var backing = dialogue.choiceButtonPrefab.GetComponent<UnityEngine.UI.Image>();
+   if(backing != null)RoomReadableUi.DrawPaper(backing.sprite,date);
+   var dateStyle=RoomReadableUi.PaperLabel(Mathf.RoundToInt(20*s),FontStyle.Bold);
+   dateStyle.alignment=TextAnchor.MiddleCenter;
+   GUI.Label(date,"Сегодня, вечер",dateStyle);
+   if(Flags.Contains("work_log_witness"))
+   {
+    var log=DocumentImage(Content.documents.First(d=>d.id=="work_log"));
+    if(log!=null)GUI.DrawTexture(FitImage(new Rect(24*s,76*s,Screen.width*.29f,Screen.height*.37f),log.width/(float)log.height),log);
+   }
+  }
+  if(Mode!="journal"&&Mode!="archive"&&Mode!="document")return;
   if(Mode=="archive"&&inspected==null&&RoomStationsController.Instance!=null&&RoomStationsController.Instance.IsOpen)return;
   GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
-  var docs=Content.documents.Where(d=>Flags.Contains(d.id)&&(d.storage=="archive"?"archive":"board")==storage).OrderBy(d=>d.id=="archive_rules"?0:1).ToArray();
+  var docs=Content.documents.Where(d=>Flags.Contains(d.id)&&(d.storage=="archive"?"archive":"board")==storage).OrderBy(d=>d.id=="archive_rules"?0:d.id=="yard_register"?1:2).ToArray();
   if(inspected!=null)
   {
    var doc=Content.documents.FirstOrDefault(d=>d.id==inspected);
    if(doc==null){inspected=null;return;}
-   DrawRevisionDocument(doc,new Rect(Screen.width*.17f,52*s,Screen.width*.66f,Screen.height-140*s));
-   if(RoomReadableUi.PaperButton(new Rect(20,20,150*s,42*s),journalReturn!=null?"К разговору":storage=="archive"?"К архиву":"К доске")){if(journalReturn!=null)CloseJournal();else inspected=null;}
+   DrawRevisionDocument(doc,new Rect(Screen.width*.15f,58*s,Screen.width*.70f,Screen.height-152*s));
+   if(RoomReadableUi.BackButton() || (Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape))
+   {
+    if(Mode=="document")CloseJournal();
+    else{inspected=null;viewedPaper=null;}
+   }
   }
   else
   {
    if(storage=="archive")DrawArchive(docs,s);else DrawBoard(docs,s);
-   if(RoomReadableUi.PaperButton(new Rect(20,20,200*s,46*s),Step<Content.flow.Length&&Content.flow[Step]=="ending"?"Продолжение следует":"Назад в комнату"))CloseJournal();
+   if(RoomReadableUi.BackButton())CloseJournal();
   }
  }
  public static Rect FitImage(Rect area,float aspect)
@@ -291,9 +321,10 @@ public sealed partial class DemoDirector : MonoBehaviour
    var doc=docs[i];Rect cell=new Rect(inner.x+(i%cols)*w+w*.1f,inner.y+(i/cols)*h+h*.1f,w*.8f,h*.8f);
    var boardImage=DocumentImage(doc);Rect paper=FitImage(cell,boardImage!=null?boardImage.width/(float)boardImage.height:1.4f);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
    GUIUtility.RotateAroundPivot(angle,paper.center);var image=boardImage;
-   if(image!=null){GUI.DrawTexture(paper,image);var t=RoomReadableUi.PaperLabel(Mathf.Max(10,Mathf.RoundToInt(paper.height*.07f)));t.wordWrap=true;GUI.Label(new Rect(paper.x+paper.width*.17f,paper.y+paper.height*.24f,paper.width*.65f,paper.height*.60f),doc.title+"\n"+doc.text,t);}
+   if(image!=null)GUI.DrawTexture(paper,image);
    else {GUI.color=new Color(.9f,.85f,.74f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));}
-   float pinSize=Mathf.Min(34*s,paper.height*.12f);if(pin!=null)GUI.DrawTexture(new Rect(paper.center.x-pinSize/2,paper.y+2,pinSize,pinSize),pin,ScaleMode.ScaleToFit);
+   var documentPin=doc.id=="burial_contract_mark"?PaperTexture("Documents/Revision/burial_note_pin.png"):pin;
+   float pinSize=Mathf.Min(34*s,paper.height*.12f);if(documentPin!=null)GUI.DrawTexture(new Rect(paper.center.x-pinSize/2,paper.y+2,pinSize,pinSize),documentPin,ScaleMode.ScaleToFit);
    GUI.matrix=matrix;
    if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&paper.Contains(UnrotatePointer(Event.current.mousePosition,paper.center,angle))){if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomStations/BoardPaper"),.65f);inspected=doc.id;Event.current.Use();}
   }
@@ -311,5 +342,5 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   GUI.EndScrollView();
  }
- private void OnDestroy(){if(Instance==this)Instance=null;foreach(var n in nodes)if(n!=null)Destroy(n);}
+ private void OnDestroy(){if(Instance==this)Instance=null;if(flashlightBeam!=null)Destroy(flashlightBeam);foreach(var n in nodes)if(n!=null)Destroy(n);}
 }

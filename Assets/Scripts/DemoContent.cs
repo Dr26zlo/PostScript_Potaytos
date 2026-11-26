@@ -3,7 +3,7 @@ using System;
 {
  public DemoTutorial tutorial; public DemoDocument[] documents; public DemoOrder[] orders; public DemoPuzzle[] puzzles; public string[] flow; public string[] wife; public DemoImp imp; public DemoEnding ending;
 }
-[Serializable] public class DemoDocument { public string id,title,text,png,storage,moon,moonBack,footer; public float[] inkRect,moonRect; public bool error; }
+[Serializable] public class DemoDocument { public string id,title,text,png,storage,moon,moonBack,footer,uvPng,backPng,backUvPng; public float[] inkRect,uvRect,backUvRect; public bool error; }
 [Serializable] public class DemoOrder { public string id,speaker,npc,reward,verification,verifyHint,resultPaper; public string[] intro,papers; public DemoBranch[] branches; public DemoQuestion[] questions; public DemoOption[] options; public DemoCalls calls; }
 [Serializable] public class DemoBranch { public string label,answer; public string[] options; public DemoQuestion[] followups; }
 [Serializable] public class DemoQuestion { public string id,label,answer,inspect,document,action,requires; }

@@ -13,6 +13,7 @@ public sealed class RoomPhoneCall : MonoBehaviour
     private DialogueRunner dialogue;
     private CameraMovement movement;
     private DialogueObject question, reply, thanks;
+    private System.Action onAnswer;
 
     private void Awake()
     {
@@ -37,8 +38,17 @@ public sealed class RoomPhoneCall : MonoBehaviour
         question.dialogueText = lines != null && lines.Length > 0 ? lines[0] : "Алло…";
         var tail = question;
         if (lines != null) for (int i = 1; i < lines.Length; i++) { var n = Node("Голос в трубке", lines[i]); tail.nextNode = n; tail = n; }
+        question.speakerName = "Голос в трубке";
         thanks.dialogueText = "Спасибо за звонок. До свидания.";
         tail.choices.Add(new DialogueChoice { choiceText = "Спасибо. До свидания.", nextNode = thanks });
+    }
+    public void SetMessage(string speaker, string message, string reaction)
+    {
+        question.speakerName = speaker;
+        question.dialogueText = message;
+        question.choices.Clear();
+        question.nextNode = thanks;
+        thanks.dialogueText = reaction;
     }
     private static DialogueObject Node(string who, string text)
     {
@@ -46,9 +56,10 @@ public sealed class RoomPhoneCall : MonoBehaviour
         node.speakerName = who; node.dialogueText = text;
         return node;
     }
-    public IEnumerator RingAndWait()
+    public IEnumerator RingAndWait(System.Action answered = null)
     {
         if (phone == null || dialogue == null) yield break;
+        onAnswer = answered;
         IsRinging = true;
         audioSource.clip = Resources.Load<AudioClip>("PhoneAudio/Ring");
         audioSource.loop = true; audioSource.Play();
@@ -61,6 +72,7 @@ public sealed class RoomPhoneCall : MonoBehaviour
         float shake = phase < .55f || (phase > .75f && phase < 1.3f) ? 1 : 0;
         phone.localPosition = rest + Vector3.right * (Mathf.Sin(Time.unscaledTime * 85) * .025f * shake);
         phone.localRotation = rotation * Quaternion.Euler(0, 0, Mathf.Sin(Time.unscaledTime * 70) * .7f * shake);
+        if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (!Input.GetMouseButtonDown(0) || dialogue.IsDialogueActive || (movement != null && movement.HasFocus)) return;
         if (RoomStationsController.Instance != null && RoomStationsController.Instance.IsOpen) return;
         Camera camera = Camera.main;
@@ -81,6 +93,8 @@ public sealed class RoomPhoneCall : MonoBehaviour
         IsRinging = false; IsTalking = true;
         phone.localPosition = rest; phone.localRotation = rotation;
         audioSource.Stop(); audioSource.loop = false;
+        onAnswer?.Invoke();
+        onAnswer = null;
         dialogue.onDialogueEnd.AddListener(Finish);
         if (movement != null) movement.FocusOn(phone);
         dialogue.StartDialogue(question);
@@ -89,8 +103,13 @@ public sealed class RoomPhoneCall : MonoBehaviour
     {
         if (!IsTalking) return;
         audioSource.Stop();
-        string clip = node.speakerName == "Голос в трубке" ? (node == question ? "VoiceQuestion" : "VoiceReply") : null;
-        if (clip != null) audioSource.PlayOneShot(Resources.Load<AudioClip>("PhoneAudio/" + clip));
+        string clip = node.speakerName == "Жена" ? "MessageStatic" :
+            node.speakerName == "Голос в трубке" ? (node == question ? "VoiceQuestion" : "VoiceReply") : null;
+        if (clip != null)
+        {
+            var voice = Resources.Load<AudioClip>("PhoneAudio/" + clip);
+            if (voice != null) audioSource.PlayOneShot(voice);
+        }
     }
     private void Finish()
     {

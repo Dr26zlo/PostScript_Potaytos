@@ -12,7 +12,10 @@ public sealed class RoomLamp : MonoBehaviour
     public bool IsOn => isOn;
     private Sprite litSprite, unlitSprite;
     private Light2D roomLight, shadeLight;
-    private Light2D windowLight, moonLight;
+    private Light2D windowLight, moonLight, moonBeam;
+    private Sprite moonCookie;
+    private Texture2D moonMask;
+    private readonly List<Light2D> moonFill = new List<Light2D>();
     private InteractiveObject interaction;
     private Camera roomCamera;
     private AudioSource audioSource;
@@ -128,8 +131,47 @@ public sealed class RoomLamp : MonoBehaviour
             new Color(.48f, .65f, 1f), .24f, 1.2f, 6.4f);
         moonLight = CreateLight("Лунный отблеск на ближней поверхности", room.transform.TransformPoint(new Vector3(-5.4f,-4.8f,0)),
             new Color(.52f,.69f,1f),.16f,.6f,4.6f);
+        CreateMoonBeam(room.transform);
+        var cold = new Color(.61f, .70f, 1f);
+        moonFill.Add(CreateLight("Лунный свет на двери", FindCentre(room.transform, "Закрытая дверь", Vector3.zero), cold, .04f, .5f, 3.7f));
+        moonFill.Add(CreateLight("Лунный свет на архиве", room.transform.TransformPoint(new Vector3(10.5f, -7.2f, 0)), cold, .04f, .5f, 3.6f));
+        moonFill.Add(CreateLight("Лунный свет на клавишах", room.transform.TransformPoint(new Vector3(0f, -7.2f, 0)), cold, .04f, .5f, 4.4f));
         ApplyState();
     }
+
+    private void CreateMoonBeam(Transform room)
+    {
+        const int width = 384;
+        const int height = 160;
+        moonMask = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        moonMask.wrapMode = TextureWrapMode.Clamp;
+        var pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            float across = ((y + .5f) / height) * 2f - 1f;
+            for (int x = 0; x < width; x++)
+            {
+                float along = (x + .5f) / width;
+                float edge = SmoothRange(.02f, .11f + along * .15f, .82f - Mathf.Abs(across + along * .21f));
+                float mullion = Mathf.Lerp(SmoothRange(.031f, .065f, Mathf.Abs(across - .06f + along * .14f)), 1f, along * .73f);
+                float crossbar = Mathf.Lerp(.45f, 1f, SmoothRange(.025f, .050f, Mathf.Abs(along - .27f + across * .067f)));
+                float fade = SmoothRange(0f, .075f, along) * (1f - SmoothRange(.18f, .99f, along));
+                pixels[y * width + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255 * edge * mullion * crossbar * fade));
+            }
+        }
+        moonMask.SetPixels32(pixels);
+        moonMask.Apply(false, true);
+        moonCookie = Sprite.Create(moonMask, new Rect(0, 0, width, height), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
+
+        moonBeam = CreateLight("Лунная полоса с перекладинами", room.TransformPoint(new Vector3(-4.4f, -2.5f, 0)), new Color(.49f, .66f, 1f), .08f, 0, 1);
+        moonBeam.lightType = Light2D.LightType.Sprite;
+        moonBeam.lightCookieSprite = moonCookie;
+        moonBeam.transform.rotation = Quaternion.Euler(0, 0, -31f);
+        moonBeam.transform.localScale = new Vector3(3.6f, 2.4f, 1f);
+    }
+
+    private static float SmoothRange(float min, float max, float value) =>
+        Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(min, max, value));
 
     private void AddAccent(string name, Vector3 position, Color color, float intensity, float inner, float outer)
     {
@@ -172,13 +214,32 @@ public sealed class RoomLamp : MonoBehaviour
         return light;
     }
 
-    public void BreakForStory(){storyBroken=true;isOn=false;ApplyState();}
+    public void BreakForStory(bool playSound = false)
+    {
+        storyBroken = true;
+        isOn = false;
+        ApplyState();
+        if (playSound && switchOffSound != null) audioSource.PlayOneShot(switchOffSound, .68f);
+    }
+
+    private void OnDestroy()
+    {
+        if (moonCookie != null) Destroy(moonCookie);
+        if (moonMask != null) Destroy(moonMask);
+    }
 
     private void Update()
     {
         if(storyBroken&&isOn&&Time.unscaledTime>=flashUntil){isOn=false;ApplyState();}
         if (windowLight != null) windowLight.intensity = Mathf.MoveTowards(windowLight.intensity, isOn ? .18f : 1.05f, Time.unscaledDeltaTime * 2f);
         if (moonLight != null) moonLight.intensity = Mathf.MoveTowards(moonLight.intensity, isOn ? .10f : .72f, Time.unscaledDeltaTime * 2f);
+        if (moonBeam != null)
+        {
+            float target = isOn ? (storyBroken ? .04f : .11f) : 1.05f + Mathf.Sin(Time.unscaledTime * .61f) * .065f;
+            moonBeam.intensity = Mathf.MoveTowards(moonBeam.intensity, target, Time.unscaledDeltaTime * (isOn && storyBroken ? 12f : 1.9f));
+        }
+        foreach (Light2D fill in moonFill)
+            fill.intensity = Mathf.MoveTowards(fill.intensity, isOn ? .04f : .31f, Time.unscaledDeltaTime * 2f);
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (!Input.GetMouseButtonDown(0) || wallSwitch == null || cameraMovement.HasFocus) return;
         Vector3 mouse = Input.mousePosition;
@@ -187,7 +248,6 @@ public sealed class RoomLamp : MonoBehaviour
         var plane = new Plane(wallSwitch.transform.forward, wallSwitch.transform.position);
         if (!plane.Raycast(ray, out float distance)) return;
         Vector3 point = ray.GetPoint(distance);
-        Bounds bounds = wallSwitch.bounds;
         if (SpriteHit.Contains(wallSwitch,point))
             interaction.Click();
     }
