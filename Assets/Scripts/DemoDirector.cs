@@ -12,10 +12,10 @@ public sealed partial class DemoDirector : MonoBehaviour
  public DemoContent Content { get; private set; }
  public HashSet<string> Flags { get; private set; } = new HashSet<string>();
  public readonly Dictionary<string,string> Results = new Dictionary<string,string>();
- public int Step { get; private set; }
+ public int Step => taskCycle.CurrentIndex;
  public string Mode { get; private set; } = "welcome";
  private DialogueRunner dialogue; private CameraMovement movement; private TypewriterStation machine;
- private Guest guest; private DemoOrder order; private DemoOption selected; private GuestDoor door;
+ private Guest guest; private DemoOrder order; private DemoOption selected; private TaskCycle taskCycle;
  private readonly List<DialogueObject> nodes = new List<DialogueObject>();
  private Action afterDialogue;private Action journalReturn; private bool sequenceDone; private bool started; private string inspected;
  private static bool autoStart;
@@ -24,18 +24,29 @@ public sealed partial class DemoDirector : MonoBehaviour
  private bool wifeMessageActive;
  private bool conductorBridgeFirst;
  private DemoGuidance guidance;private string storage="board";private bool resumed;
- private Transform imp; private DemoMemoryView memory; private AudioSource voice;
+ private Transform imp; private DemoMemoryView memory;
  private string SavePath => Environment.GetEnvironmentVariable("POSTCRIPT_QA")=="1"?"/tmp/postcript-qa-save.json":Path.Combine(Application.persistentDataPath,"postcript-demo-v3.json");
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Register(){ SceneManager.sceneLoaded-=Install;SceneManager.sceneLoaded+=Install; }
- static void Install(Scene s,LoadSceneMode mode){ if(Camera.main!=null && Camera.main.GetComponent<CameraMovement>()!=null)Camera.main.gameObject.AddComponent<DemoDirector>(); }
+ static void Install(Scene scene, LoadSceneMode mode)
+ {
+  if(scene.name!="SampleScene" || Camera.main==null || Camera.main.gameObject.scene!=scene ||
+     Camera.main.GetComponent<CameraMovement>()==null) return;
+
+  var cycle=scene.GetRootGameObjects().Select(root=>root.GetComponentInChildren<TaskCycle>()).FirstOrDefault(value=>value!=null);
+  if(cycle==null)
+  {
+   Debug.LogError("Postcript requires a TaskCycle in the demo scene.");
+   return;
+  }
+  cycle.UseManualStart();
+  Camera.main.gameObject.AddComponent<DemoDirector>().taskCycle=cycle;
+ }
  private void Awake()
  {
   Instance=this; Content=JsonUtility.FromJson<DemoContent>(Resources.Load<TextAsset>("Demo/Content").text);
-  var cycle=FindObjectOfType<TaskCycle>();if(cycle!=null)cycle.enabled=false;
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();door=FindObjectOfType<GuestDoor>();memory=gameObject.AddComponent<DemoMemoryView>();voice=gameObject.AddComponent<AudioSource>();voice.playOnAwake=false;boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
- private void OnNode(DialogueObject node){if(Mode=="phone" && node.speakerName!="Вы"){voice.Stop();voice.PlayOneShot(Resources.Load<AudioClip>("PhoneAudio/VoiceQuestion"),.5f);}}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();memory=gameObject.AddComponent<DemoMemoryView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
  private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
  private DialogueChoice Choice(string label,Action action)=>new DialogueChoice{choiceText=label,action=action};
@@ -49,56 +60,92 @@ public sealed partial class DemoDirector : MonoBehaviour
  public void AddDocument(string id){if(string.IsNullOrEmpty(id)||!Flags.Add(id))return;var document=Content.documents.FirstOrDefault(d=>d.id==id);if(started&&document!=null&&guidance!=null)guidance.Notify(document.storage);}
  public void Begin(bool resume)
  {
-  resumed=resume;Flags.Clear();Results.Clear();Step=0;conductorBridgeFirst=UnityEngine.Random.value<.5f;
-  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));Step=save.step;if(!string.IsNullOrEmpty(save.beat))Step=Array.IndexOf(Content.flow,save.beat);else if(save.flowVersion<3)Step=0;Step=Mathf.Max(0,Step);foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Where(x=>!save.errors.Any(y=>y.id==x.id)).Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){Step=0;Flags.Clear();Results.Clear();}
+  if(started)return;
+  resumed=resume;Flags.Clear();Results.Clear();int startIndex=0;conductorBridgeFirst=UnityEngine.Random.value<.5f;
+  if(resume && File.Exists(SavePath))try{var save=JsonUtility.FromJson<DemoSave>(File.ReadAllText(SavePath));startIndex=save.step;if(!string.IsNullOrEmpty(save.beat))startIndex=Array.IndexOf(Content.flow,save.beat);else if(save.flowVersion<3)startIndex=0;startIndex=Mathf.Clamp(startIndex,0,Content.flow.Length-1);foreach(var f in save.flags)Flags.Add(f);if(save.errors!=null)Content.documents=Content.documents.Where(x=>!save.errors.Any(y=>y.id==x.id)).Concat(save.errors).ToArray();foreach(var r in save.results){var bits=r.Split('=');Results[bits[0]]=bits[1];}}catch(Exception){startIndex=0;Flags.Clear();Results.Clear();}
   if(Flags.Contains("lamp_broken"))FindObjectOfType<RoomLamp>().BreakForStory();
   foreach(var prior in Content.orders)if(Results.ContainsKey(prior.id)&&prior.options.Any(o=>o.id==Results[prior.id]&&o.reward)){var reward=FindReward(prior.reward);if(reward!=null)reward.SetActive(true);}
   foreach(string id in new[]{"archive_rules","yard_register","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
-  Mode="room";movement.enabled=true;started=true;StartCoroutine(Flow());
+  var client = Resources.Load<GameObject>("Demo/Client").GetComponent<Guest>();
+  var entries = Content.flow.Select(beat => CreateTask(beat, client)).ToArray();
+  Mode="room";movement.enabled=true;started=true;
+  taskCycle.StartSequence(entries, startIndex, Save);
  }
  private void Save(){try{File.WriteAllText(SavePath,JsonUtility.ToJson(new DemoSave{step=Step,flowVersion=3,beat=Step<Content.flow.Length?Content.flow[Step]:"ending",flags=Flags.ToArray(),results=Results.Select(p=>p.Key+"="+p.Value).ToArray(),errors=Content.documents.Where(d=>d.id.StartsWith("error_")||d.id=="duck_filing"||d.id=="old_burial_work").ToArray()}));}catch(Exception ex){Debug.LogWarning("Не удалось сохранить демо: "+ex.Message);}}
- private IEnumerator Flow()
+ private TaskCycle.Entry CreateTask(string beat, Guest client)
  {
-  for(;Step<Content.flow.Length;Step++)
+  switch(beat)
   {
-   Save(); string beat=Content.flow[Step];sequenceDone=false;
-   if(beat=="initial_board")
-   {
-    if(!resumed){guidance.SetStage("board");Mode="awakening";yield return guidance.Awaken();Mode="room";}
-    if(!Flags.Contains("tutorial_board_done")){guidance.SetStage("board");yield return new WaitUntil(()=>Flags.Contains("tutorial_board_done"));}
-    guidance.SetStage(null);
-   }
-   else if(beat=="initial_archive")
-   {
-    if(!Flags.Contains("tutorial_archive_done"))
-    {
-     yield return new WaitForSecondsRealtime(.85f);
-     guidance.SetStage("archive");
-     yield return new WaitUntil(()=>Flags.Contains("tutorial_archive_done"));
-     guidance.SetStage(null);
-     yield return new WaitForSecondsRealtime(1.65f);
-    }
-    guidance.SetStage(null);
-   }
-   else if(beat.StartsWith("call_")){yield return CallOrder(beat.Substring(5));}
-   else if(beat=="wife_call"){yield return WifeMessage();}
-   else if(beat=="imp"){yield return NewImpScene(false);}
-   else if(beat=="imp_return"){yield return NewImpScene(true);}
-   else if(beat=="ending"){Mode="room";yield return new WaitUntil(()=>Flags.Contains("shift_finished"));Mode="ending";Save();yield break;}
-   else {order=Content.orders.FirstOrDefault(o=>o.id==beat);if(order!=null)yield return OrderVisit();}
+   case "initial_board": return TaskCycle.Entry.Module(BoardTutorial);
+   case "initial_archive": return TaskCycle.Entry.Module(ArchiveTutorial);
+   case "wife_call": return TaskCycle.Entry.Module(WifeMessage);
+   case "imp": return TaskCycle.Entry.Module(() => NewImpScene(false));
+   case "imp_return": return TaskCycle.Entry.Module(() => NewImpScene(true));
+   case "ending": return TaskCycle.Entry.Module(EndShift);
   }
+  if(beat.StartsWith("call_", StringComparison.Ordinal))
+   return TaskCycle.Entry.Module(() => CallOrder(beat.Substring(5)));
+
+  var visit = Content.orders.FirstOrDefault(value => value.id == beat);
+  if(visit == null) throw new InvalidOperationException("Unknown Postcript task: " + beat);
+  return TaskCycle.Entry.Visit(client, visitor => ConfigureOrder(visitor, visit), FinishOrder);
  }
- private IEnumerator OrderVisit()
+
+ private IEnumerator BoardTutorial()
  {
-  var prefab=Resources.Load<GameObject>("Demo/Client");var obj=Instantiate(prefab);guest=obj.GetComponent<Guest>();guest.name=order.speaker;selected=null;
+  if(!resumed)
+  {
+   guidance.SetStage("board");Mode="awakening";
+   yield return guidance.Awaken();
+   Mode="room";
+  }
+  if(!Flags.Contains("tutorial_board_done"))
+  {
+   guidance.SetStage("board");
+   yield return new WaitUntil(()=>Flags.Contains("tutorial_board_done"));
+  }
+  guidance.SetStage(null);
+ }
+
+ private IEnumerator ArchiveTutorial()
+ {
+  if(!Flags.Contains("tutorial_archive_done"))
+  {
+   yield return new WaitForSecondsRealtime(.85f);
+   guidance.SetStage("archive");
+   yield return new WaitUntil(()=>Flags.Contains("tutorial_archive_done"));
+   guidance.SetStage(null);
+   yield return new WaitForSecondsRealtime(1.65f);
+  }
+  guidance.SetStage(null);
+ }
+
+ private IEnumerator EndShift()
+ {
+  Mode="room";
+  yield return new WaitUntil(()=>Flags.Contains("shift_finished"));
+  Mode="ending";
+  Save();
+ }
+
+ private GameObject ConfigureOrder(Guest visitor, DemoOrder visit)
+ {
+  guest=visitor;order=visit;selected=null;
+  guest.name=order.speaker;
   var texture=Resources.Load<Sprite>("Demo/Art/"+order.npc);var renderer=guest.GetComponent<SpriteRenderer>();
   if(texture!=null){float height=renderer.bounds.size.y;renderer.sprite=texture;float newHeight=texture.bounds.size.y;guest.transform.localScale=Vector3.one*(height/newHeight);}
-  var reward=string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
   if(order.id=="doors")AddDocument("o3_journal");
   if(Flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
-  guest.PrepareArrival(reward,door);guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
-  yield return new WaitUntil(()=>guest==null);Mode="room";order=null;
+  guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
+  return string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
  }
+
+ private void FinishOrder()
+ {
+  Mode="room";
+  guest=null;order=null;selected=null;
+ }
+
  private GameObject FindReward(string key)
  {
   var existing=FindObjectsOfType<DemoReward>(true).FirstOrDefault(x=>x.Key==key);if(existing!=null)return existing.gameObject;
@@ -186,15 +233,15 @@ public sealed partial class DemoDirector : MonoBehaviour
  }
  private IEnumerator Phone(string[] lines,Action done)
  {
-  var call=GetComponent<RoomPhoneCall>();if(call==null)call=gameObject.AddComponent<RoomPhoneCall>();
-  call.SetConversation(lines);yield return call.RingAndWait(()=>Mode="phone");done();Mode="room";
+  var call=taskCycle.Phone;
+  call.SetConversation(lines);yield return call.RingAndWait(()=>Mode="phone",canAnswer:()=>Mode=="room");done();Mode="room";
  }
  private IEnumerator WifeMessage()
  {
-  var call=GetComponent<RoomPhoneCall>();if(call==null)call=gameObject.AddComponent<RoomPhoneCall>();
+  var call=taskCycle.Phone;
   if(Flags.Contains("work_log"))Flags.Add("work_log_witness");
   call.SetMessage("Жена", Content.wife[0], "Вчера я был здесь. До самой ночи");
-  yield return call.RingAndWait(() => { Mode="phone"; wifeMessageActive=true; });
+  yield return call.RingAndWait(() => { Mode="phone"; wifeMessageActive=true; }, canAnswer:() => Mode=="room");
   wifeMessageActive=false;
   AddDocument("wife_call");
   AddDocument("work_log");

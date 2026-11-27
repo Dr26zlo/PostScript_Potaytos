@@ -39,6 +39,8 @@ public sealed partial class DemoDirector
     {
         if(second)yield return new WaitUntil(()=>Flags.Contains("after_boy_read")&&Mode=="room"&&!dialogue.IsDialogueActive&&!movement.HasFocus);
         while(Mode!="room" || dialogue.IsDialogueActive)yield return null;
+        sequenceDone = false;
+        var door = taskCycle.Door;
         yield return door.WaitForPlayer();
         door.SetOpen(true);
         if(imp!=null)imp.gameObject.SetActive(true);

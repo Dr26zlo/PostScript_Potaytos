@@ -12,8 +12,9 @@ public sealed class RoomPhoneCall : MonoBehaviour
     private AudioSource audioSource;
     private DialogueRunner dialogue;
     private CameraMovement movement;
-    private DialogueObject question, reply, thanks;
+    private DialogueObject question, reply, thanks, activeConversation;
     private System.Action onAnswer;
+    private System.Func<bool> canAnswer;
 
     private void Awake()
     {
@@ -30,7 +31,7 @@ public sealed class RoomPhoneCall : MonoBehaviour
         thanks = Node("Вы", "Спасибо за звонок. Будем вас ждать.");
         question.choices.Add(new DialogueChoice { choiceText = "Да, вы позвонили в лавку писем и воспоминаний. Слушаю вас.", nextNode = reply });
         reply.nextNode = thanks;
-        dialogue.NodeShown += Speak;
+        if (dialogue != null) dialogue.NodeShown += Speak;
     }
     public void SetConversation(string[] lines)
     {
@@ -56,10 +57,12 @@ public sealed class RoomPhoneCall : MonoBehaviour
         node.speakerName = who; node.dialogueText = text;
         return node;
     }
-    public IEnumerator RingAndWait(System.Action answered = null)
+    public IEnumerator RingAndWait(System.Action answered = null, DialogueObject conversation = null, System.Func<bool> canAnswer = null)
     {
         if (phone == null || dialogue == null) yield break;
+        activeConversation = conversation != null ? conversation : question;
         onAnswer = answered;
+        this.canAnswer = canAnswer;
         IsRinging = true;
         audioSource.clip = Resources.Load<AudioClip>("PhoneAudio/Ring");
         audioSource.loop = true; audioSource.Play();
@@ -72,39 +75,39 @@ public sealed class RoomPhoneCall : MonoBehaviour
         float shake = phase < .55f || (phase > .75f && phase < 1.3f) ? 1 : 0;
         phone.localPosition = rest + Vector3.right * (Mathf.Sin(Time.unscaledTime * 85) * .025f * shake);
         phone.localRotation = rotation * Quaternion.Euler(0, 0, Mathf.Sin(Time.unscaledTime * 70) * .7f * shake);
-        if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (!Input.GetMouseButtonDown(0) || dialogue.IsDialogueActive || (movement != null && movement.HasFocus)) return;
         if (RoomStationsController.Instance != null && RoomStationsController.Instance.IsOpen) return;
         Camera camera = Camera.main;
+        if (camera == null) return;
         Ray ray = camera.ViewportPointToRay(new Vector3(Input.mousePosition.x / Screen.width, Input.mousePosition.y / Screen.height));
         var plane = new Plane(Vector3.forward, phone.position);
         if (!plane.Raycast(ray, out float distance)) return;
         Vector3 at = ray.GetPoint(distance);
         foreach (var sprite in phone.GetComponentsInChildren<SpriteRenderer>())
         {
-            Bounds b = sprite.bounds;
             if (!SpriteHit.Contains(sprite,at)) continue;
             Answer(); break;
         }
     }
     public void Answer()
     {
-        if (!IsRinging || dialogue.IsDialogueActive) return;
+        if (!IsRinging || dialogue.IsDialogueActive || (canAnswer != null && !canAnswer())) return;
         IsRinging = false; IsTalking = true;
         phone.localPosition = rest; phone.localRotation = rotation;
         audioSource.Stop(); audioSource.loop = false;
         onAnswer?.Invoke();
         onAnswer = null;
+        canAnswer = null;
         dialogue.onDialogueEnd.AddListener(Finish);
         if (movement != null) movement.FocusOn(phone);
-        dialogue.StartDialogue(question);
+        dialogue.StartDialogue(activeConversation);
     }
     private void Speak(DialogueObject node)
     {
         if (!IsTalking) return;
         audioSource.Stop();
         string clip = node.speakerName == "Жена" ? "MessageStatic" :
-            node.speakerName == "Голос в трубке" ? (node == question ? "VoiceQuestion" : "VoiceReply") : null;
+            node.speakerName == "Голос в трубке" ? (node == activeConversation ? "VoiceQuestion" : "VoiceReply") : null;
         if (clip != null)
         {
             var voice = Resources.Load<AudioClip>("PhoneAudio/" + clip);
