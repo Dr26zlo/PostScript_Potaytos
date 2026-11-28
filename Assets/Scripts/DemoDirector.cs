@@ -21,6 +21,7 @@ public sealed partial class DemoDirector : MonoBehaviour
  private static bool autoStart;
  private DemoReward inspectedReward;private Vector2 archiveScroll;
  private AudioSource boardPaperAudio;
+ private Material boardMaterial;
  private bool wifeMessageActive;
  private bool conductorBridgeFirst;
  private DemoGuidance guidance;private string storage="board";private bool resumed;
@@ -359,12 +360,13 @@ public sealed partial class DemoDirector : MonoBehaviour
  private void DrawBoard(DemoDocument[] docs,float s)
  {
   var texture=Resources.Load<Texture2D>("Demo/Art/board");Rect board=FitImage(new Rect(30*s,65*s,Screen.width-60*s,Screen.height-100*s),texture!=null?texture.width/(float)texture.height:1.7f);
-  if(texture!=null)
+  if(texture!=null && Event.current.type==EventType.Repaint)
   {
-   Color previous=GUI.color;
-   GUI.color=Color.white;
-   GUI.DrawTexture(board,texture);
-   GUI.color=previous;
+   if(boardMaterial==null)
+    boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
+   // Sample the sRGB image directly. The default IMGUI image shader adds
+   // another gamma conversion when rendering this overlay in linear color space.
+   Graphics.DrawTexture(board,texture,boardMaterial);
   }
   Rect inner=new Rect(board.x+board.width*.12f,board.y+board.height*.13f,board.width*.76f,board.height*.72f);
   int cols=docs.Length<=4?2:4,rows=Mathf.Max(1,Mathf.CeilToInt(docs.Length/(float)cols));float w=inner.width/cols,h=inner.height/rows;
@@ -395,5 +397,5 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   GUI.EndScrollView();
  }
- private void OnDestroy(){if(Instance==this)Instance=null;if(flashlightBeam!=null)Destroy(flashlightBeam);foreach(var n in nodes)if(n!=null)Destroy(n);}
+ private void OnDestroy(){if(Instance==this)Instance=null;if(boardMaterial!=null)Destroy(boardMaterial);if(flashlightBeam!=null)Destroy(flashlightBeam);foreach(var n in nodes)if(n!=null)Destroy(n);}
 }
