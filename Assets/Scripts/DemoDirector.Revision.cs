@@ -12,7 +12,7 @@ public sealed partial class DemoDirector
     private Texture2D flashlightIcon, flashlightBeam;
     private AudioClip uvTick;
 
-    private bool HasFlashlight => Flags.Contains("uv_flashlight") || Flags.Contains("duck_pass");
+    private bool HasFlashlight => flags.Contains("uv_flashlight") || flags.Contains("duck_pass");
 
     private void NewOrderMenu()
     {
@@ -37,7 +37,7 @@ public sealed partial class DemoDirector
 
     private IEnumerator NewImpScene(bool second)
     {
-        if(second)yield return new WaitUntil(()=>Flags.Contains("after_boy_read")&&Mode=="room"&&!dialogue.IsDialogueActive&&!movement.HasFocus);
+        if(second)yield return new WaitUntil(()=>flags.Contains("after_boy_read")&&Mode=="room"&&!dialogue.IsDialogueActive&&!movement.HasFocus);
         while(Mode!="room" || dialogue.IsDialogueActive)yield return null;
         sequenceDone = false;
         var door = taskCycle.Door;
@@ -48,8 +48,8 @@ public sealed partial class DemoDirector
         door.SetOpen(false);
         if(second)
         {
-            Results.TryGetValue("burial_choice", out string answer);
-            if (answer == null) Results.TryGetValue("burial", out answer);
+            results.TryGetValue("burial_choice", out string answer);
+            if (answer == null) results.TryGetValue("burial", out answer);
             string question = answer == "storage" || answer == "delay"
                 ? "Что по твоему договору носят закапывать?"
                 : "Мальчик сказал, что у тебя моё лицо. Что ещё ты подписал за меня?";
@@ -84,7 +84,7 @@ public sealed partial class DemoDirector
         movement.ResetZoom();
         if(!second)
         {
-            Flags.Add("lamp_broken");
+            flags.Add("lamp_broken");
             FindObjectOfType<RoomLamp>().BreakForStory(true);
         }
     }
@@ -93,30 +93,30 @@ public sealed partial class DemoDirector
     {
         if (Mode != "room" || dialogue.IsDialogueActive || movement.HasFocus || machine.IsFocused) return;
         float scale = RoomReadableUi.Scale;
-        if (order?.papers != null && Flags.Contains(order.id + "_met"))
+        if (order?.papers != null && flags.Contains(order.id + "_met"))
         {
             for (int i = 0; i < order.papers.Length; i++)
             {
                 string id = order.papers[i];
                 if (RoomReadableUi.PaperButton(new Rect(20 * scale, (100 + i * 52) * scale, 240 * scale, 45 * scale),
-                    Content.documents.First(x => x.id == id).title)) InspectDocument(id);
+                    Documents.First(x => x.id == id).title)) InspectDocument(id);
             }
         }
-        else if (order == null && Results.ContainsKey("burial") && !Flags.Contains("after_boy_read"))
+        else if (order == null && results.ContainsKey("burial") && !flags.Contains("after_boy_read"))
         {
-            string id = Flags.Contains("old_case_copy") ? "old_case_copy" : "old_tag_folded";
+            string id = flags.Contains("old_case_copy") ? "old_case_copy" : "old_tag_folded";
             if (RoomReadableUi.PaperButton(new Rect(20 * scale, 100 * scale, 245 * scale, 44 * scale), "Перечитать талон"))
                 InspectDocument(id);
         }
 
-        string hint = Flags.Contains("lamp_broken") && !Flags.Contains("duck_met") ? "Проверьте выключатель." :
-            Results.ContainsKey("burial") && !Flags.Contains("after_boy_read") ? "Перечитайте талон на столе или в архиве." : null;
+        string hint = flags.Contains("lamp_broken") && !flags.Contains("duck_met") ? "Проверьте выключатель." :
+            results.ContainsKey("burial") && !flags.Contains("after_boy_read") ? "Перечитайте талон на столе или в архиве." : null;
         if (hint != null)
             GUI.Label(new Rect(24 * scale, Screen.height - 72 * scale, 435 * scale, 46 * scale), hint, ReaderCaption(19 * scale));
 
-        if (Flags.Contains("new_goal") && !Flags.Contains("shift_finished") && Step < Content.flow.Length && Content.flow[Step] == "ending" &&
+        if (flags.Contains("new_goal") && !flags.Contains("shift_finished") && Step < Content.flow.Length && Content.flow[Step] == "ending" &&
             RoomReadableUi.PaperButton(new Rect(Screen.width - 265 * scale, 20 * scale, 245 * scale, 48 * scale), "Закончить смену"))
-            Flags.Add("shift_finished");
+            flags.Add("shift_finished");
     }
 
     private void DrawRevisionDocument(DemoDocument doc, Rect area)
@@ -129,10 +129,10 @@ public sealed partial class DemoDirector
             documentScroll = Vector2.zero;
         }
 
-        Flags.Add(doc.id + "_read");
-        if (doc.id == "contract_end" && !Flags.Contains("new_goal")) { AddDocument("new_goal"); Save(); }
-        if ((doc.id == "old_case_copy" || doc.id == "old_tag_folded") && order == null && Results.ContainsKey("burial"))
-            Flags.Add("after_boy_read");
+        flags.Add(doc.id + "_read");
+        if (doc.id == "contract_end" && !flags.Contains("new_goal")) { AddDocument("new_goal"); Save(); }
+        if ((doc.id == "old_case_copy" || doc.id == "old_tag_folded") && order == null && results.ContainsKey("burial"))
+            flags.Add("after_boy_read");
 
         DrawReadablePaper(doc, area);
         DrawFlashlight(area);
@@ -142,17 +142,17 @@ public sealed partial class DemoDirector
         if (!string.IsNullOrEmpty(doc.uvPng))
         {
             string found = doc.id + (paperBack ? "_back" : "_moon");
-            if (Flags.Contains(found))
+            if (flags.Contains(found))
                 caption = "Найденная метка · " + (paperBack ? doc.moonBack : doc.moon);
-            else if (flashlightOn && !Flags.Contains("uv_first_read"))
+            else if (flashlightOn && !flags.Contains("uv_first_read"))
                 caption = "Посветите на бумагу";
         }
-        if (doc.id == "old_tag_even" && Flags.Contains("old_tag_even_moon"))
+        if (doc.id == "old_tag_even" && flags.Contains("old_tag_even_moon"))
             caption = "Двор в талоне не совпадает с архивной записью.";
-        if ((doc.id == "old_tag_folded" || doc.id == "old_case_copy") && Flags.Contains("old_tag_folded_back"))
+        if ((doc.id == "old_tag_folded" || doc.id == "old_case_copy") && flags.Contains("old_tag_folded_back"))
             caption = doc.footer;
-        if (Mode == "archive" && order?.id == "duck" && Flags.Contains("duck_pass_moon") &&
-            !Flags.Contains("duck_verified") && doc.id != "duck_pass")
+        if (Mode == "archive" && order?.id == "duck" && flags.Contains("duck_pass_moon") &&
+            !flags.Contains("duck_verified") && doc.id != "duck_pass")
             caption = "В этой бумаге нет метки «БИРКА КЛЮЧ».";
         if (doc.error && !string.IsNullOrEmpty(doc.text))
             caption = "Напечатано: " + doc.text;
@@ -163,15 +163,15 @@ public sealed partial class DemoDirector
 
     private void UpdateVerification()
     {
-        if (!Flags.Contains("duck_verified") && Flags.Contains("duck_pass_moon") && Flags.Contains("o3_journal_read"))
+        if (!flags.Contains("duck_verified") && flags.Contains("duck_pass_moon") && flags.Contains("o3_journal_read"))
         {
-            Flags.Add("duck_verified");
+            flags.Add("duck_verified");
             Save();
         }
-        if (!Flags.Contains("burial_verified") && Flags.Contains("old_burial_form_moon") &&
-            Flags.Contains("yard_register_read") && Flags.Contains("old_tag_folded_moon") && Flags.Contains("old_tag_folded_back"))
+        if (!flags.Contains("burial_verified") && flags.Contains("old_burial_form_moon") &&
+            flags.Contains("yard_register_read") && flags.Contains("old_tag_folded_moon") && flags.Contains("old_tag_folded_back"))
         {
-            Flags.Add("burial_verified");
+            flags.Add("burial_verified");
             AddDocument("burial_contract_mark");
             Save();
         }
@@ -188,11 +188,11 @@ public sealed partial class DemoDirector
 
     private Texture2D DocumentImage(DemoDocument doc)
     {
-        if (doc.id == "work_log" && !Flags.Contains("work_log_witness") && Flags.Contains("wife_call"))
+        if (doc.id == "work_log" && !flags.Contains("work_log_witness") && flags.Contains("wife_call"))
             return PaperTexture("Documents/Revision/work_log_personal.png");
 
         string orderId = doc.id == "duck_filing" ? "duck" : doc.id == "old_burial_work" ? "burial" : null;
-        if (!doc.error && orderId != null && Results.TryGetValue(orderId, out string outcome))
+        if (!doc.error && orderId != null && results.TryGetValue(orderId, out string outcome))
         {
             Texture2D printed = PaperTexture(doc.png?.Replace(".png", "_" + outcome + ".png"));
             if (printed != null) return printed;
@@ -247,7 +247,7 @@ public sealed partial class DemoDirector
         else if (Event.current.type == EventType.Repaint)
             uvHoldStarted = -1f;
 
-        if (!string.IsNullOrEmpty(doc.backPng) && (paperBack || Flags.Contains(doc.id + "_moon") || doc.id == "old_case_copy"))
+        if (!string.IsNullOrEmpty(doc.backPng) && (paperBack || flags.Contains(doc.id + "_moon") || doc.id == "old_case_copy"))
         {
             float buttonWidth = Mathf.Min(120 * scale, sheet.width * .28f);
             var corner = new Rect(sheet.xMax - buttonWidth - 12 * scale, sheet.yMin + 9 * scale, buttonWidth, 33 * scale);
@@ -328,7 +328,7 @@ public sealed partial class DemoDirector
         Rect visible = new Rect(documentScroll, viewport);
         Vector2 farCorner = new Vector2(Mathf.Max(Mathf.Abs(mark.xMin - pointer.x), Mathf.Abs(mark.xMax - pointer.x)),
             Mathf.Max(Mathf.Abs(mark.yMin - pointer.y), Mathf.Abs(mark.yMax - pointer.y)));
-        if (Flags.Contains(found) || farCorner.sqrMagnitude > radius * radius ||
+        if (flags.Contains(found) || farCorner.sqrMagnitude > radius * radius ||
             !visible.Contains(mark.min) || !visible.Contains(mark.max))
         {
             uvHoldStarted = -1f;
@@ -336,8 +336,8 @@ public sealed partial class DemoDirector
         }
         if (uvHoldStarted < 0f) uvHoldStarted = Time.unscaledTime;
         if (Time.unscaledTime - uvHoldStarted < .50f) return;
-        Flags.Add(found);
-        Flags.Add("uv_first_read");
+        flags.Add(found);
+        flags.Add("uv_first_read");
         PlayUvTick();
         Save();
         uvHoldStarted = -1f;

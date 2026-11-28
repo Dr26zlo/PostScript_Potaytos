@@ -1,0 +1,1246 @@
+{
+  "schemaVersion": 1,
+  "title": "Postcript",
+  "targetMinutes": "10+; подтвердить первым самостоятельным прохождением",
+  "documents": [
+    {
+      "id": "archive_rules",
+      "title": "Правила работы писаря",
+      "text": "1. Сначала выслушай клиента и уточни детали.\n\n2. Осматривай бумаги и проверяй воспоминания.\n\n3. Собирай обрывки по рваным краям.\n\n4. Печатай без опечаток. Нужную строку переводи рычагом вправо.\n\n5. Ошибся — возьми новый лист.\n\n6. Чтобы отдать готовый заказ, нажми на клиента.\n\n7. Личные улики ищи на доске, рабочие бумаги — в архиве.",
+      "appears": "initial archive; first card",
+      "kind": "note",
+      "storage": "archive",
+      "png": "Documents/Revision/archive_rules.png",
+      "inkRect": [
+        0.23,
+        0.16,
+        0.66,
+        0.73
+      ]
+    },
+    {
+      "id": "start_memory",
+      "title": "Прочти после пробуждения",
+      "text": "Если утро опять выпало из памяти, не пугайся.\nТы писарь. Здесь твоя лавка.\nВыслушай посетителя. Сначала проверь бумаги, потом доверяй своей памяти.",
+      "appears": "initial",
+      "kind": "note",
+      "png": "Documents/Revision/start_memory.png",
+      "storage": "board",
+      "inkRect": [
+        0.14,
+        0.21,
+        0.72,
+        0.67
+      ]
+    },
+    {
+      "id": "start_mixed",
+      "title": "Почему я оставляю записки",
+      "text": "После чужих воспоминаний я путаюсь в своих.\nЧувство страха остаётся, а лицо и место исчезают.\nЗаписывай, что узнал. Эти бумаги помогут не начинать всё сначала.",
+      "appears": "initial",
+      "kind": "note",
+      "png": "Documents/Revision/start_mixed.png",
+      "storage": "board",
+      "inkRect": [
+        0.15,
+        0.12,
+        0.72,
+        0.73
+      ]
+    },
+    {
+      "id": "start_departure",
+      "title": "Последнее, что я помню",
+      "text": "Тринадцатое октября, вечер.\nПозавчера я ушёл из дома. Дальше почти ничего не помню.\nМой адрес: Аркадский тупик, дом 13.\nНужно выяснить, возвращался ли я.",
+      "appears": "initial",
+      "kind": "note",
+      "png": "Documents/Revision/start_departure.png",
+      "storage": "board",
+      "inkRect": [
+        0.15,
+        0.24,
+        0.7,
+        0.61
+      ]
+    },
+    {
+      "id": "contract_signature",
+      "title": "Обрывок с моей подписью",
+      "text": "…составлено в двух экземплярах.\nПодпись заказчика:\n",
+      "appears": "initial",
+      "kind": "contract",
+      "png": "Documents/Revision/contract_signature.png",
+      "storage": "board",
+      "inkRect": [
+        0.09,
+        0.54,
+        0.51,
+        0.22
+      ]
+    },
+    {
+      "id": "o1_tag",
+      "title": "Бирка фонарщика",
+      "text": "ГОРОДСКОЕ ОСВЕЩЕНИЕ\nФонарь: ЧЕТЫРНАДЦАТЬ\nНа колокольчике тот же знак.",
+      "appears": "o1 inspect",
+      "kind": "evidence",
+      "png": "Documents/Revision/o1_tag.png",
+      "storage": "archive",
+      "inkRect": [
+        0.16,
+        0.48,
+        0.68,
+        0.38
+      ]
+    },
+    {
+      "id": "o1_precise",
+      "title": "Примета сохранена",
+      "text": "Пропал колокольчик\nФонарь четырнадцать",
+      "appears": "o1 submitted precise",
+      "kind": "order",
+      "png": "Documents/Revision/o1_precise.png",
+      "storage": "archive",
+      "inkRect": [
+        0.12,
+        0.38,
+        0.76,
+        0.47
+      ]
+    },
+    {
+      "id": "o1_plain",
+      "title": "Обычное объявление",
+      "text": "Пропал колокольчик\nМедный",
+      "appears": "o1 submitted plain",
+      "kind": "order",
+      "png": "Documents/Revision/o1_plain.png",
+      "storage": "archive",
+      "inkRect": [
+        0.12,
+        0.38,
+        0.76,
+        0.47
+      ]
+    },
+    {
+      "id": "o1_reveal",
+      "title": "Особое объявление",
+      "text": "Пропал колокольчик\nЧует ложь",
+      "appears": "o1 submitted reveal",
+      "kind": "order",
+      "png": "Documents/Revision/o1_reveal.png",
+      "storage": "archive",
+      "inkRect": [
+        0.12,
+        0.38,
+        0.76,
+        0.47
+      ]
+    },
+    {
+      "id": "o1_call_precise",
+      "title": "Звонок фонарщика",
+      "text": "По знаку узнали вещь. Нашедший вернул колокольчик. Спасибо за точную примету.",
+      "appears": "after o2 precise",
+      "kind": "call",
+      "png": "Documents/Revision/o1_call_precise.png",
+      "storage": "archive",
+      "inkRect": [
+        0.28,
+        0.14,
+        0.62,
+        0.72
+      ]
+    },
+    {
+      "id": "o1_call_plain",
+      "title": "Звонок фонарщика",
+      "text": "Показали три похожих колокольчика. Мой пока не нашли. Надо было указать знак.",
+      "appears": "after o2 plain",
+      "kind": "call",
+      "png": "Documents/Revision/o1_call_plain.png",
+      "storage": "archive",
+      "inkRect": [
+        0.28,
+        0.14,
+        0.62,
+        0.72
+      ]
+    },
+    {
+      "id": "o1_call_reveal",
+      "title": "Звонок фонарщика",
+      "text": "Колокольчик нашли. Но теперь его требуют для проверки. Я просил не раскрывать свойство.",
+      "appears": "after o2 reveal",
+      "kind": "call",
+      "png": "Documents/Revision/o1_call_reveal.png",
+      "storage": "archive",
+      "inkRect": [
+        0.28,
+        0.14,
+        0.62,
+        0.72
+      ]
+    },
+    {
+      "id": "o2_ticket",
+      "title": "Билет пассажира",
+      "text": "ВОЗМОЖНЫЕ ОСТАНОВКИ\nСтарый рынок / Речной мост\nПробой размок.\nОбъявление в вагоне: сегодня хлеб продают в салоне.",
+      "appears": "o2 inspect",
+      "kind": "evidence",
+      "png": "Documents/Revision/o2_ticket.png",
+      "storage": "archive",
+      "inkRect": [
+        0.36,
+        0.12,
+        0.46,
+        0.76
+      ]
+    },
+    {
+      "id": "o2_memory",
+      "title": "Восстановлено в мыслях",
+      "text": "Он вышел у воды.\nПахло хлебом.\n\nОщущения могут быть верными, объяснение — нет.",
+      "appears": "o2 puzzle complete",
+      "kind": "memory",
+      "png": "Documents/Revision/o2_memory.png",
+      "storage": "archive",
+      "inkRect": [
+        0.18,
+        0.14,
+        0.61,
+        0.73
+      ]
+    },
+    {
+      "id": "o2_bridge",
+      "title": "Записка для депо",
+      "text": "Встреча у моста",
+      "appears": "o2 submitted bridge",
+      "kind": "order",
+      "png": "Documents/Revision/o2_bridge.png",
+      "storage": "archive",
+      "inkRect": [
+        0.09,
+        0.25,
+        0.66,
+        0.58
+      ]
+    },
+    {
+      "id": "o2_market",
+      "title": "Записка для депо",
+      "text": "Встреча у рынка",
+      "appears": "o2 submitted market",
+      "kind": "order",
+      "png": "Documents/Revision/o2_market.png",
+      "storage": "archive",
+      "inkRect": [
+        0.09,
+        0.25,
+        0.66,
+        0.58
+      ]
+    },
+    {
+      "id": "o2_call_bridge",
+      "title": "Ответ кондукторши",
+      "text": "У Речного моста пассажир нашёлся. Кораблик вернулся к нему.",
+      "appears": "after o3 bridge",
+      "kind": "call",
+      "png": "Documents/Revision/o2_call_bridge.png",
+      "storage": "archive",
+      "inkRect": [
+        0.29,
+        0.12,
+        0.58,
+        0.75
+      ]
+    },
+    {
+      "id": "o2_call_market",
+      "title": "Ответ кондукторши",
+      "text": "На Старом рынке пассажира не оказалось. Хлебом пахло из вагона, а не с остановки.",
+      "appears": "after o3 market",
+      "kind": "call",
+      "png": "Documents/Revision/o2_call_market.png",
+      "storage": "archive",
+      "inkRect": [
+        0.29,
+        0.12,
+        0.58,
+        0.75
+      ]
+    },
+    {
+      "id": "o3_journal",
+      "title": "Утро после моего ухода",
+      "text": "Аркадский тупик, дом 13.\nЧетырнадцатое октября, утро.\nИзнутри ответил хозяин.\nВ ту же минуту снаружи тот же человек просил открыть.\nПометка: «Приходил снова. Назвал себя хозяином».\nСлужебная метка: БИРКА КЛЮЧ. Пропуск оформлен на жильца из этой выписки.",
+      "appears": "o3 inspect",
+      "kind": "evidence",
+      "png": "Documents/Revision/o3_journal.png",
+      "storage": "archive",
+      "inkRect": [
+        0.1,
+        0.07,
+        0.79,
+        0.81
+      ]
+    },
+    {
+      "id": "o3_preserve",
+      "title": "Я пытался вернуться",
+      "text": "Узнал: наутро после ухода я снова просил открыть. Внутри уже был хозяин.\nСомневаюсь: кто ответил из дома вместо меня?\nОбе строки заверены, но жильцы теперь подтверждают каждый вход. Нужно спросить Импа.",
+      "appears": "o3 submitted preserve",
+      "kind": "evidence",
+      "png": "Documents/Revision/o3_preserve.png",
+      "storage": "board",
+      "inkRect": [
+        0.13,
+        0.1,
+        0.63,
+        0.77
+      ]
+    },
+    {
+      "id": "o3_erase",
+      "title": "Запись, которую я убрал",
+      "text": "Узнал: наутро после ухода я просил открыть дверь, но вторую запись удалили.\nСомневаюсь: кто был внутри? Заверенного доказательства больше нет.\nНужно спросить Импа и проверить, что осталось от журнала.",
+      "appears": "o3 submitted erase",
+      "kind": "evidence",
+      "png": "Documents/Revision/o3_erase.png",
+      "storage": "board",
+      "inkRect": [
+        0.13,
+        0.1,
+        0.63,
+        0.77
+      ]
+    },
+    {
+      "id": "wife_call",
+      "title": "Кто-то обещал прийти домой",
+      "text": "Сообщение жены, сегодня вечером:\n«Вчера ты обещал прийти пораньше. Пирог готов. Она опять ждёт у окна».\nВчера я ночевал в лавке. Кто дал ей это обещание?",
+      "appears": "wife call",
+      "kind": "call",
+      "png": "Documents/Revision/wife_call.png",
+      "storage": "board",
+      "inkRect": [
+        0.2,
+        0.12,
+        0.67,
+        0.74
+      ]
+    },
+    {
+      "id": "work_log",
+      "title": "Вчера я был в лавке",
+      "text": "Четырнадцатое октября, вечер.\nЯ работал здесь до ночи и здесь остался.\nФонарщик видел меня за машинкой. Он может подтвердить, что я не уходил домой.",
+      "appears": "o1 dialogue",
+      "kind": "evidence",
+      "png": "Documents/Revision/work_log.png",
+      "storage": "board",
+      "inkRect": [
+        0.26,
+        0.24,
+        0.62,
+        0.64
+      ]
+    },
+    {
+      "id": "contract_night",
+      "title": "Что я подписал",
+      "text": "ВРЕМЕННОЕ ЗАМЕЩЕНИЕ\nЗаказчику предоставляется отдых на одну ночь.\nЗаместитель занимает его место дома.\nСрок самого замещения указан на обороте.\n",
+      "appears": "imp scene",
+      "kind": "contract",
+      "png": "Documents/Revision/contract_night.png",
+      "storage": "board",
+      "inkRect": [
+        0.12,
+        0.16,
+        0.71,
+        0.64
+      ]
+    },
+    {
+      "id": "daughter_letter",
+      "title": "Письмо дочери",
+      "text": "Папа,\nя оставила свет у окна.\nЯ буду ждать тебя.",
+      "appears": "o4 puzzle complete",
+      "kind": "letter",
+      "png": "Documents/Revision/daughter_letter.png",
+      "storage": "archive"
+    },
+    {
+      "id": "o4_restored",
+      "title": "Дочь ждала меня",
+      "text": "Узнал: дочь написала, что оставила свет и будет меня ждать.\nСомневаюсь: почему тогда я помню её испуг?\nНужно выяснить, что она увидела в тот вечер.",
+      "appears": "o4 submitted restored",
+      "kind": "evidence",
+      "png": "Documents/Revision/o4_restored.png",
+      "storage": "board",
+      "inkRect": [
+        0.13,
+        0.1,
+        0.77,
+        0.76
+      ]
+    },
+    {
+      "id": "o4_check",
+      "title": "Письмо ещё не проверено",
+      "text": "Узнал: письмо повреждено и осталось у реставраторши.\nСомневаюсь: слова ожидания ещё не подтверждены.\nНужно закончить сборку и проверить подлинный текст.",
+      "appears": "o4 submitted check",
+      "kind": "evidence",
+      "png": "Documents/Revision/o4_check.png",
+      "storage": "board",
+      "inkRect": [
+        0.13,
+        0.1,
+        0.77,
+        0.76
+      ]
+    },
+    {
+      "id": "o4_false",
+      "title": "Я дописал свой страх",
+      "text": "Узнал: слов «Она меня боялась» в письме нет.\nСомневаюсь: я принял своё чувство за доказательство.\nНужно вернуться к самой бумаге.",
+      "appears": "o4 submitted false",
+      "kind": "evidence",
+      "png": "Documents/Revision/o4_false.png",
+      "storage": "board",
+      "inkRect": [
+        0.13,
+        0.1,
+        0.77,
+        0.76
+      ]
+    },
+    {
+      "id": "contract_end",
+      "title": "Кусок оборота договора",
+      "text": "Срок замещения прекращается, когда…",
+      "appears": "ending",
+      "kind": "contract",
+      "png": "Documents/Revision/contract_end.png",
+      "storage": "board",
+      "footer": "Второй экземпляр — у ночного регистратора",
+      "inkRect": [
+        0.09,
+        0.31,
+        0.82,
+        0.52
+      ]
+    },
+    {
+      "id": "o3_call_preserve",
+      "title": "Звонок смотрительницы",
+      "text": "Запись вашу заверили. Жильцы теперь сами подтверждают каждый вход и жалуются. Нужно спросить Импа, кто ответил изнутри.",
+      "storage": "archive",
+      "png": "Documents/Revision/o3_call_preserve.png",
+      "kind": "call",
+      "inkRect": [
+        0.28,
+        0.14,
+        0.62,
+        0.72
+      ]
+    },
+    {
+      "id": "o3_call_erase",
+      "title": "Звонок смотрительницы",
+      "text": "Вторую запись убрали. Проверки не будет, а старую копию уже не заверить. Нужно спросить Импа, кто был в доме.",
+      "storage": "archive",
+      "png": "Documents/Revision/o3_call_erase.png",
+      "kind": "call",
+      "inkRect": [
+        0.28,
+        0.14,
+        0.62,
+        0.72
+      ]
+    },
+    {
+      "id": "yard_register",
+      "title": "Карточка городских участков",
+      "text": "ПОЛАЯ РАМА — СЛЕПОЙ ДВОР\nУЛИТКА — КАМЕННЫЙ ДВОР",
+      "storage": "archive",
+      "png": "Documents/Revision/yard_register.png",
+      "inkRect": [
+        0.14,
+        0.16,
+        0.71,
+        0.7
+      ]
+    },
+    {
+      "id": "duck_pass",
+      "title": "Корешок пропуска",
+      "text": "Пропуск на одного",
+      "storage": "archive",
+      "png": "Documents/Revision/duck_pass.png",
+      "moon": "БИРКА КЛЮЧ",
+      "inkRect": [
+        0.38,
+        0.23,
+        0.52,
+        0.53
+      ],
+      "uvPng": "Documents/Revision/duck_pass_uv.png",
+      "uvRect": [
+        0.60221,
+        0.61602,
+        0.2256,
+        0.09116
+      ]
+    },
+    {
+      "id": "duck_filing",
+      "title": "Выписка о пропуске",
+      "text": "",
+      "storage": "archive",
+      "png": "Documents/Revision/duck_filing.png",
+      "inkRect": [
+        0.09,
+        0.43,
+        0.81,
+        0.41
+      ]
+    },
+    {
+      "id": "old_burial_form",
+      "title": "Заявление на засыпку",
+      "text": "Что принято: __________________\nОтметка участка: _______________",
+      "storage": "archive",
+      "png": "Documents/Revision/old_burial_form.png",
+      "moon": "ПОЛАЯ РАМА",
+      "inkRect": [
+        0.18,
+        0.2,
+        0.65,
+        0.59
+      ],
+      "uvPng": "Documents/Revision/old_burial_form_uv.png",
+      "uvRect": [
+        0.25,
+        0.6543,
+        0.22949,
+        0.01953
+      ]
+    },
+    {
+      "id": "old_tag_even",
+      "title": "Талон приёма · первый",
+      "text": "",
+      "storage": "archive",
+      "png": "Documents/Revision/old_tag_even.png",
+      "moon": "КАМЕННЫЙ ДВОР",
+      "inkRect": [
+        0.09,
+        0.16,
+        0.57,
+        0.66
+      ],
+      "uvPng": "Documents/Revision/old_tag_even_uv.png",
+      "uvRect": [
+        0.39733,
+        0.51934,
+        0.14549,
+        0.1616
+      ]
+    },
+    {
+      "id": "old_tag_folded",
+      "title": "Талон приёма · второй",
+      "text": "",
+      "storage": "archive",
+      "png": "Documents/Revision/old_tag_even.png",
+      "moon": "СЛЕПОЙ ДВОР",
+      "moonBack": "Приложение к договору замещения",
+      "inkRect": [
+        0.09,
+        0.16,
+        0.57,
+        0.66
+      ],
+      "uvPng": "Documents/Revision/old_tag_folded_uv.png",
+      "uvRect": [
+        0.36096,
+        0.56077,
+        0.21869,
+        0.09254
+      ],
+      "backPng": "Documents/Revision/old_tag_even_back.png",
+      "backUvPng": "Documents/Revision/old_tag_folded_back_uv.png",
+      "backUvRect": [
+        0.60129,
+        0.60635,
+        0.15792,
+        0.23343
+      ],
+      "footer": "Слепой двор. Приложение к договору замещения."
+    },
+    {
+      "id": "old_case_copy",
+      "title": "Архивная запись о талоне",
+      "text": "Слепой двор. Приложение к договору замещения.",
+      "storage": "archive",
+      "png": "Documents/Revision/old_tag_even.png",
+      "inkRect": [
+        0.09,
+        0.16,
+        0.57,
+        0.66
+      ],
+      "backPng": "Documents/Revision/old_tag_even_back.png",
+      "backUvPng": "Documents/Revision/old_tag_folded_back_uv.png",
+      "backUvRect": [
+        0.60129,
+        0.60635,
+        0.15792,
+        0.23343
+      ],
+      "uvPng": "Documents/Revision/old_tag_folded_uv.png",
+      "uvRect": [
+        0.36096,
+        0.56077,
+        0.21869,
+        0.09254
+      ],
+      "moon": "СЛЕПОЙ ДВОР",
+      "moonBack": "Приложение к договору замещения",
+      "footer": "Слепой двор. Приложение к договору замещения."
+    },
+    {
+      "id": "old_burial_work",
+      "title": "Рабочий лист мальчика",
+      "text": "",
+      "storage": "archive",
+      "png": "Documents/Revision/old_burial_work.png",
+      "inkRect": [
+        0.18,
+        0.12,
+        0.68,
+        0.74
+      ]
+    },
+    {
+      "id": "burial_contract_mark",
+      "title": "Личная заметка о талоне",
+      "text": "Талон из Слепого двора приложен к тому же договору. Что просили закопать, я так и не разобрал.",
+      "storage": "board",
+      "png": "Documents/Revision/burial_contract_mark.png",
+      "inkRect": [
+        0.12,
+        0.27,
+        0.57,
+        0.57
+      ]
+    },
+    {
+      "id": "new_goal",
+      "title": "Новая цель",
+      "text": "Найти ночного регистратора и прочитать условие",
+      "storage": "board",
+      "png": "Documents/Revision/new_goal.png",
+      "inkRect": [
+        0.18,
+        0.29,
+        0.67,
+        0.51
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "lantern",
+      "speaker": "Фонарщик",
+      "npc": "lantern",
+      "reward": "glass_fish",
+      "intro": [
+        "Ох, снова этот дождь. Поможете с объявлением? У меня пропал колокольчик",
+        "Когда врут, он звенит. Только не пишите это, а то себе заберут"
+      ],
+      "questions": [
+        {
+          "id": "mark",
+          "label": "Есть особая примета?",
+          "answer": "На нём знак моего фонаря. Бирку я принёс.",
+          "inspect": "o1_tag"
+        },
+        {
+          "id": "recognition",
+          "label": "Мы раньше встречались?",
+          "answer": "Вчера. Вы печатали до ночи и сказали, что останетесь здесь.",
+          "document": "work_log"
+        }
+      ],
+      "options": [
+        {
+          "id": "precise",
+          "label": "Указать знак фонаря",
+          "text": "Пропал колокольчик\nФонарь четырнадцать",
+          "requires": "o1_tag",
+          "response": "По знаку узнают. Спасибо. Эту рыбку оставлю вам.",
+          "reward": true,
+          "document": "o1_precise",
+          "requiresLineBreak": true
+        },
+        {
+          "id": "plain",
+          "label": "Только общая примета",
+          "text": "Пропал колокольчик\nМедный",
+          "response": "Похоже на любой колокольчик. Но попробуем.",
+          "reward": false,
+          "document": "o1_plain",
+          "requiresLineBreak": true
+        },
+        {
+          "id": "reveal",
+          "label": "Раскрыть свойство",
+          "text": "Пропал колокольчик\nЧует ложь",
+          "response": "Я ведь просил это не писать! Так уж и быть, заберу",
+          "reward": false,
+          "document": "o1_reveal",
+          "requiresLineBreak": true
+        }
+      ],
+      "calls": {
+        "precise": [
+          "По знаку нашли мой колокольчик. Теперь снова могу выйти на обход. Спасибо."
+        ],
+        "plain": [
+          "Мне принесли три чужих колокольчика. Мой пока не нашли. Зря мы забыли про знак."
+        ],
+        "reveal": [
+          "Вещь нашли. А теперь её требуют для проверки. Я же просил не писать про ложь."
+        ]
+      }
+    },
+    {
+      "id": "conductor",
+      "speaker": "Кондукторша",
+      "npc": "conductor",
+      "reward": "paper_tram",
+      "intro": [
+        "Пассажир забыл бумажный кораблик. Хочу вернуть, а остановку не помню",
+        "В голове каша, только хлеб с водой помню. Поможете?"
+      ],
+      "questions": [
+        {
+          "id": "memory",
+          "label": "Посмотрим, что вы помните",
+          "action": "memory_conductor"
+        },
+        {
+          "id": "bread",
+          "label": "Откуда мог пахнуть хлеб?",
+          "answer": "Булочник сегодня прямо в вагоне торговал. Весь трамвай пропах",
+          "inspect": "o2_ticket"
+        }
+      ],
+      "options": [
+        {
+          "id": "bridge",
+          "label": "Речной мост",
+          "text": "Встреча у моста",
+          "requires": "memory_conductor_complete",
+          "response": "Вода под мостом… Пожалуй. Возьмите маленький трамвай — сама складывала.",
+          "reward": true,
+          "document": "o2_bridge"
+        },
+        {
+          "id": "market",
+          "label": "Старый рынок",
+          "text": "Встреча у рынка",
+          "response": "Наверное, запах был оттуда. Проверю.",
+          "reward": false,
+          "document": "o2_market",
+          "requires": "memory_conductor_complete"
+        }
+      ],
+      "calls": {
+        "bridge": [
+          "Нашла пассажира у моста. Он даже не заметил пропажи. А кораблик теперь снова у него."
+        ],
+        "market": [
+          "На рынке его нет. И хлебом пахло из нашего вагона. Мы выбрали не ту остановку."
+        ]
+      }
+    },
+    {
+      "id": "doors",
+      "speaker": "Смотрительница",
+      "npc": "keeper",
+      "reward": "clock",
+      "intro": [
+        "Добрая ночка. Я собираю записи, которые пишут двери",
+        "Вчера была запись об одном человеке изнутри и снаружи сразу. Хочу убрать вторую",
+        "Адрес — Аркадский тупик, дом тринадцать",
+        "Обе оставить можно. Только пока проверяют журнал, жильцам придётся каждый раз самим подтверждать вход"
+      ],
+      "questions": [
+        {
+          "id": "inspect",
+          "label": "Посмотреть выписку",
+          "inspect": "o3_journal"
+        },
+        {
+          "id": "contradiction",
+          "label": "Ничего не помню…\nЭто было после моего ухода?",
+          "requires": "o3_journal",
+          "answer": "Наутро. Снаружи просили открыть. Внутри уже ответил хозяин."
+        },
+        {
+          "id": "recognition",
+          "label": "Подозрительно…\nВы меня узнаёте?",
+          "answer": "Вы уже просили копию. Потом спросили, зачем вообще приходили."
+        }
+      ],
+      "options": [
+        {
+          "id": "preserve",
+          "label": "Сохранить обе записи",
+          "text": "Сохранить\nОбе записи",
+          "requires": "o3_journal",
+          "response": "Проверка задержится. Но строку заверю. Часы можете забрать — дверь отсчитывает своё время.",
+          "reward": true,
+          "document": "o3_preserve",
+          "requiresLineBreak": true
+        },
+        {
+          "id": "erase",
+          "label": "Принять версию об ошибке",
+          "text": "Убрать\nВторую запись",
+          "response": "Исправление внесено. Первую версию больше не заверить.",
+          "reward": false,
+          "document": "o3_erase",
+          "requiresLineBreak": true
+        }
+      ],
+      "calls": {
+        "preserve": [
+          "Запись вашу заверили. А жильцы теперь каждый вход подтверждают. Уже ругаются"
+        ],
+        "erase": [
+          "Вторую запись убрали. Проверки не будет. Только старую копию теперь уже не заверить"
+        ]
+      }
+    },
+    {
+      "id": "letter",
+      "speaker": "Реставраторша",
+      "npc": "restorer",
+      "reward": "empty_frame",
+      "intro": [
+        "У меня здесь невручённое письмо, и всё разодрано… Соберёте?",
+        "Скажите только то, что осталось. Новое придумывать не надо"
+      ],
+      "questions": [
+        {
+          "id": "puzzle",
+          "label": "Собрать письмо",
+          "action": "letter_daughter"
+        },
+        {
+          "id": "origin",
+          "label": "Откуда оно?",
+          "answer": "Его принёс человек с Аркадского тупика. Сказал, что это письмо его дочери"
+        }
+      ],
+      "options": [
+        {
+          "id": "restored",
+          "label": "Подтвердить собранную строку",
+          "text": "Она ждала меня",
+          "requires": "letter_daughter_complete",
+          "response": "Да. Здесь: «Я буду ждать тебя». Копию оставлю вам. И рамку — бумага в ней не отсыреет.",
+          "reward": true,
+          "document": "o4_restored"
+        },
+        {
+          "id": "check",
+          "label": "Оставить на проверку",
+          "text": "Нужна проверка",
+          "response": "Хорошо. Вот запрос. Письмо останется в фонде, пока не закончим.",
+          "reward": false,
+          "document": "o4_check"
+        },
+        {
+          "id": "false",
+          "label": "Поверить обрывку своей памяти",
+          "text": "Она меня боялась",
+          "response": "Такого здесь нет. Вы дописали своё. Я отмечу ошибку и сохраню оригинал.",
+          "reward": false,
+          "document": "o4_false"
+        }
+      ],
+      "calls": {}
+    },
+    {
+      "id": "duck",
+      "speaker": "Обходчик шлюза",
+      "npc": "duck",
+      "reward": "sluice_token",
+      "intro": [
+        "Один пропуск. Два прохода. В журнале я, выходит, считать не умею",
+        "Сверьте. Потом напечатаете. Фонарь рядом, поводите по бумаге"
+      ],
+      "papers": [
+        "duck_pass"
+      ],
+      "verification": "duck_verified",
+      "verifyHint": "На кого выписан, посмотрели? Вот тогда и подпишу",
+      "resultPaper": "duck_filing",
+      "branches": [
+        {
+          "label": "Вы обоих видели?",
+          "answer": "Первый шёл прямо. Второй — по его следам. Бумагу оба показали одну и ту же",
+          "options": [
+            "both",
+            "pass"
+          ]
+        },
+        {
+          "label": "Кто будет читать выписку?",
+          "answer": "Начальник. Он даже дождь считает, если тот на работе",
+          "options": [
+            "face",
+            "check"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "both",
+          "label": "Запишу оба прохода",
+          "text": "Было два прохода",
+          "response": "Вот. Хоть у кого-то тут сходится",
+          "reward": true
+        },
+        {
+          "id": "pass",
+          "label": "Запишу, что пропуск один",
+          "text": "Пропуск на одного",
+          "response": "За бумагу спасибо. За второго, стало быть, спросят с меня",
+          "reward": false
+        },
+        {
+          "id": "face",
+          "label": "Укажу, что лицо не опознано",
+          "text": "Лицо не опознано",
+          "response": "Так и оставьте. Он мне взглядом не расписался",
+          "reward": false
+        },
+        {
+          "id": "check",
+          "label": "Подтвержу только сверку",
+          "text": "Пропуск сверен",
+          "response": "Коротко. Дальше пусть сам считает",
+          "reward": false
+        }
+      ]
+    },
+    {
+      "id": "burial",
+      "speaker": "Мальчик в капюшоне",
+      "npc": "hooded_boy",
+      "intro": [
+        "Мне надо закопать [неразборчиво]. Для этого бумажка нужна",
+        "Что закопать?",
+        "[Неразборчиво]… Можно я больше не буду это говорить?"
+      ],
+      "papers": [
+        "old_burial_form",
+        "old_tag_even",
+        "old_tag_folded"
+      ],
+      "verification": "burial_verified",
+      "verifyHint": "Сперва проверю метку",
+      "resultPaper": "old_burial_work",
+      "branches": [
+        {
+          "label": "Что за звук у двери?",
+          "answer": "Я думал, оно только на улице. Здесь слышнее",
+          "options": [
+            "storage",
+            "delay"
+          ]
+        },
+        {
+          "label": "Кто отправил тебя сюда?",
+          "answer": "Человек с твоим лицом. Я сперва подумал, что это ты. А он меня по имени позвал",
+          "options": [
+            "keep",
+            "copy"
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "storage",
+          "label": "Оформлю только приём",
+          "text": "Принято на хранение",
+          "response": "Тогда я подожду. Только дверь пока не открывайте",
+          "reward": false
+        },
+        {
+          "id": "delay",
+          "label": "Отложу засыпку",
+          "text": "Засыпку отложить",
+          "response": "До утра? Хорошо. Я ведь его один оставлять не должен",
+          "reward": false
+        },
+        {
+          "id": "keep",
+          "label": "Оставлю талон в деле",
+          "text": "Талон оставлен в деле",
+          "response": "Оставьте. Он мне два таких дал",
+          "reward": false
+        },
+        {
+          "id": "copy",
+          "label": "Сниму копию и верну",
+          "text": "Копия оставлена в деле",
+          "response": "Верните сгибом наружу. Так он мне его и дал",
+          "reward": false
+        }
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "memory_conductor",
+      "mode": "memory",
+      "title": "Мысли кондукторши",
+      "phrases": [
+        "Он вышел у воды",
+        "Пахло хлебом"
+      ],
+      "junk": [
+        "ticket",
+        "button",
+        "key",
+        "ribbon",
+        "stamp",
+        "frame"
+      ],
+      "onCompleteDocument": "o2_memory",
+      "hint": "Отодвиньте вещи. Соедините бумагу по рваным краям.",
+      "rows": [
+        {
+          "parts": [
+            "Он вышел",
+            "у воды"
+          ]
+        },
+        {
+          "parts": [
+            "Пахло",
+            "хлебом"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "letter_daughter",
+      "mode": "table",
+      "title": "Письмо дочери",
+      "phrases": [
+        "Папа я оставила свет у окна",
+        "Я буду ждать тебя"
+      ],
+      "onCompleteDocument": "daughter_letter",
+      "hint": "Совместите рваные края. Вращать кусочки не нужно.",
+      "rows": [
+        {
+          "parts": [
+            "Папа,",
+            ""
+          ]
+        },
+        {
+          "parts": [
+            "я оставила свет",
+            "у окна."
+          ]
+        },
+        {
+          "parts": [
+            "Я буду",
+            "ждать тебя."
+          ]
+        }
+      ],
+      "sheet": "Demo/Memory/letter-sheet",
+      "pieces": [
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_01",
+          "assembled": [
+            0,
+            1
+          ],
+          "atlas": [
+            447,
+            255
+          ],
+          "size": [
+            567,
+            451
+          ]
+        },
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_02",
+          "assembled": [
+            521,
+            0
+          ],
+          "atlas": [
+            1062,
+            254
+          ],
+          "size": [
+            538,
+            452
+          ]
+        },
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_03",
+          "assembled": [
+            0,
+            412
+          ],
+          "atlas": [
+            447,
+            760
+          ],
+          "size": [
+            551,
+            483
+          ]
+        },
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_04",
+          "assembled": [
+            509,
+            412
+          ],
+          "atlas": [
+            1050,
+            760
+          ],
+          "size": [
+            550,
+            487
+          ]
+        },
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_05",
+          "assembled": [
+            0,
+            859
+          ],
+          "atlas": [
+            447,
+            1301
+          ],
+          "size": [
+            570,
+            492
+          ]
+        },
+        {
+          "asset": "Demo/Memory/Letter/daughter_letter_06",
+          "assembled": [
+            519,
+            858
+          ],
+          "atlas": [
+            1060,
+            1300
+          ],
+          "size": [
+            540,
+            493
+          ]
+        }
+      ],
+      "sheetWidth": 1059,
+      "sheetHeight": 1351
+    }
+  ],
+  "flow": [
+    "initial_board",
+    "initial_archive",
+    "missing_order",
+    "call_lantern",
+    "conductor",
+    "doors",
+    "call_doors",
+    "call_conductor",
+    "letter",
+    "wife_call",
+    "imp",
+    "duck",
+    "burial",
+    "imp_return",
+    "ending"
+  ],
+  "wife": [
+    "Вчера ты обещал прийти пораньше. Пирог готов. Она опять ждёт у окна."
+  ],
+  "imp": {
+    "intro": "Пирог у неё — то что надо. Не беспокойся, я успел",
+    "reveal": "Я занял твоё место дома. Для них я — ты",
+    "outro": "Узнаёшь подпись? Остальное ещё придётся найти",
+    "document": "contract_night",
+    "branches": [
+      {
+        "label": "Почему ты с моей семьёй?",
+        "answer": "Мне там понравилось. Тебя ведь ждали.",
+        "followups": [
+          {
+            "label": "Почему они тебя принимают за меня?",
+            "answer": "Во мне видят того, кого ждут."
+          },
+          {
+            "label": "Ты собираешься им сказать?",
+            "answer": "А зачем? Сегодня она испекла пирог."
+          }
+        ]
+      },
+      {
+        "label": "Мы же договаривались на одну ночь",
+        "answer": "На одну ночь тебе дали отдохнуть.",
+        "followups": [
+          {
+            "label": "Почему я ничего не помню?",
+            "answer": "Семейные воспоминания у меня. Условия там же, где твоя подпись."
+          },
+          {
+            "label": "Когда ты уйдёшь?",
+            "answer": "Это на обороте. Его-то ты и не прочитал."
+          }
+        ]
+      }
+    ]
+  },
+  "ending": {
+    "always": "Я не помню возвращения домой. В доме уже находился другой.",
+    "preserve": "Журнал подтверждает: наутро после ухода я снова просил открыть дверь. Обе записи заверены.",
+    "erase": "Я видел строку о возвращении, но её удалили. Теперь могу опираться лишь на память об этой выписке.",
+    "restored": "Дочь ждала меня, хотя я помню её испуг. Нужно узнать, что она увидела.",
+    "check": "Письмо ещё не проверено. Я не знаю, что она написала.",
+    "false": "Я дописал свой страх. Подлинное письмо этого не говорило.",
+    "goal": "Найти ночного регистратора и прочитать условие",
+    "title": "Продолжение следует",
+    "unresolved": "Заказ вышел с ошибкой. Официального итога о дверной записи у меня нет."
+  },
+  "tutorial": {
+    "board": "Посмотрите содержимое доски",
+    "archive": "Откройте архив. В нём есть правила работы",
+    "door": "Откройте дверь",
+    "lineBreak": "Потяните вправо, чтобы перейти на новую строку"
+  }
+}

@@ -53,6 +53,16 @@ public sealed class TypewriterStation : MonoBehaviour
     private ITypewriterSheetRecipient pendingRecipient;
     private bool confirmedDelivery;
 
+    private System.Func<bool> campaignAllowsInput;
+    private System.Func<string> lineBreakInstruction;
+    private bool CampaignAllowsInput => campaignAllowsInput == null || campaignAllowsInput();
+
+    public void ConfigureCampaign(System.Func<bool> allowsInput, System.Func<string> lineBreakHint)
+    {
+        campaignAllowsInput = allowsInput;
+        lineBreakInstruction = lineBreakHint;
+    }
+
     public Guest ActiveGuest => activeGuest;
     public bool HasLineBreakHint => IsFocused && hasSheet && activeGuest != null && activeGuest.RequiresLineBreak && line == 0 && column >= activeGuest.RequestedText.Split('\n')[0].Trim().Length;
     public bool IsFocused => zoomArea != null && zoomArea.IsFocused;
@@ -218,7 +228,7 @@ public sealed class TypewriterStation : MonoBehaviour
     private void LateUpdate()
     {
         if(worldCamera==null||zoomArea==null)return;
-        bool available=(DemoDirector.Instance==null||DemoDirector.Instance.Mode=="room")&&
+        bool available=CampaignAllowsInput&&
             (dialogueRunner==null||!dialogueRunner.IsDialogueActive)&&
             (RoomStationsController.Instance==null||!RoomStationsController.Instance.IsOpen);
         UpdateMachineHover(PointerOnMachine(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y)),available);
@@ -244,7 +254,7 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private void HandleMouse(Event input)
     {
-        if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
+        if (!CampaignAllowsInput) return;
         EventType type = input.type;
         if (RoomStationsController.Instance != null && RoomStationsController.Instance.IsOpen) return;
         if (RoomStationsController.BackButton.Contains(input.mousePosition)) return;
@@ -593,7 +603,7 @@ public sealed class TypewriterStation : MonoBehaviour
     private void DrawLineBreakHint()
     {
         if(!HasLineBreakHint)return;
-        float s=UiScale;var text=DemoDirector.Instance!=null?DemoDirector.Instance.Content.tutorial.lineBreak:"Потяните вправо, чтобы перейти на новую строку";
+        float s=UiScale;var text=lineBreakInstruction!=null?lineBreakInstruction():"Потяните вправо, чтобы перейти на новую строку";
         var style=new GUIStyle(GUI.skin.label){font=RoomReadableUi.Font,fontSize=Mathf.RoundToInt(25*s),alignment=TextAnchor.MiddleCenter,wordWrap=true};
         RoomReadableUi.SetTextColor(style, new Color(1,1,1,RoomReadableUi.HintAlpha));
         GUI.Label(new Rect(Screen.width*.16f,Screen.height*.32f,Screen.width*.68f,80*s),text,style);
@@ -607,7 +617,7 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private void OnGUI()
     {
-        if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
+        if (!CampaignAllowsInput) return;
         if (DrawDeliveryWarning()) return;
         Event input = Event.current;
         HandleMouse(input);
