@@ -84,6 +84,10 @@ public static class AdvancedProgrammingEvidence
         invalid = JsonUtility.FromJson<DemoContent>(json);
         invalid.orders[0].options[0].document = "missing_document";
         Check(!CampaignConfiguration.TryParse(JsonUtility.ToJson(invalid), out _, out _), "Broken document reference was accepted");
+        invalid = JsonUtility.FromJson<DemoContent>(json);
+        invalid.orders[0].questions = null;
+        Check(CampaignConfiguration.TryParse(JsonUtility.ToJson(invalid), out var optional, out error) &&
+            optional.orders[0].questions != null, "Optional questions array was not normalized");
         string savePath = Path.Combine(directory, "save-check.json");
         var save = new DemoSave { step=2, beat="lantern", flags=new[]{"tutorial_board_done"}, results=new[]{"lantern=precise"}, errors=Array.Empty<DemoDocument>() };
         CampaignSaveStore.Write(savePath, save);

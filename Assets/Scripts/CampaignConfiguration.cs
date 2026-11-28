@@ -13,6 +13,7 @@ public static class CampaignConfiguration
         try
         {
             DemoContent candidate = JsonUtility.FromJson<DemoContent>(json);
+            NormalizeOptionalArrays(candidate);
             Validate(candidate);
             content = candidate;
             error = null;
@@ -22,6 +23,21 @@ public static class CampaignConfiguration
         {
             error = exception.Message;
             return false;
+        }
+    }
+
+    // Unity may deserialize omitted array fields as null or empty arrays.
+    // Both forms use the same defaults before the candidate is validated.
+    private static void NormalizeOptionalArrays(DemoContent content)
+    {
+        if (content == null) return;
+        if (content.puzzles == null) content.puzzles = Array.Empty<DemoPuzzle>();
+        foreach (var order in content.orders ?? Array.Empty<DemoOrder>())
+        {
+            if (order == null) continue;
+            if (order.questions == null) order.questions = Array.Empty<DemoQuestion>();
+            if (order.branches == null) order.branches = Array.Empty<DemoBranch>();
+            if (order.papers == null) order.papers = Array.Empty<string>();
         }
     }
 
