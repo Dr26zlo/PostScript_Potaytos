@@ -359,7 +359,16 @@ public sealed partial class DemoDirector : MonoBehaviour
  private void DrawBoard(DemoDocument[] docs,float s)
  {
   var texture=Resources.Load<Texture2D>("Demo/Art/board");Rect board=FitImage(new Rect(30*s,65*s,Screen.width-60*s,Screen.height-100*s),texture!=null?texture.width/(float)texture.height:1.7f);
-  if(texture!=null)GUI.DrawTexture(board,texture);
+  if(texture!=null)
+  {
+   var lamp=FindObjectOfType<RoomLamp>();
+   Color previous=GUI.color;
+   GUI.color=previous*(lamp!=null&&!lamp.IsOn
+    ?new Color(.50f,.57f,.72f,1f)
+    :new Color(.72f,.67f,.60f,1f));
+   GUI.DrawTexture(board,texture);
+   GUI.color=previous;
+  }
   Rect inner=new Rect(board.x+board.width*.12f,board.y+board.height*.13f,board.width*.76f,board.height*.72f);
   int cols=docs.Length<=4?2:4,rows=Mathf.Max(1,Mathf.CeilToInt(docs.Length/(float)cols));float w=inner.width/cols,h=inner.height/rows;
   var pin=Resources.Load<Texture2D>("Demo/UI/pin");
