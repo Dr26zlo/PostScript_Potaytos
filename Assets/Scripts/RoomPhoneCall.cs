@@ -70,6 +70,7 @@ public sealed class RoomPhoneCall : MonoBehaviour
     }
     private void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if (!IsRinging || phone == null) return;
         float phase = Time.unscaledTime % 2;
         float shake = phase < .55f || (phase > .75f && phase < 1.3f) ? 1 : 0;

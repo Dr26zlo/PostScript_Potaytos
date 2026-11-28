@@ -84,6 +84,7 @@ public sealed class GuestDoor : MonoBehaviour
     public void OpenForWaitingGuest() { if (IsWaiting) { IsWaiting = false; if (knock != null) knock.Stop(); ResetDoorMotion(); } }
     private void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (!IsWaiting || !Input.GetMouseButtonDown(0)) return;
         var camera = Camera.main;

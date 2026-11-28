@@ -28,6 +28,7 @@ public class DialogueRunner : MonoBehaviour
     private bool revealing;
     private void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if(!isDialogueActive||!revealing)return;
         revealedCharacters+=Time.unscaledDeltaTime*110f;
         int count=Mathf.Min(fullText.Length,Mathf.FloorToInt(revealedCharacters));

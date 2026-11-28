@@ -29,7 +29,7 @@ public class InteractiveObject : MonoBehaviour
     }
 
     private DialogueRunner dialogueRunner;
-    private bool WorldBlocked => DemoDirector.Instance != null &&
+    private bool WorldBlocked => RoomSettingsUI.BlocksPointer || DemoDirector.Instance != null &&
         (DemoDirector.Instance.Mode != "room" || (dialogueRunner != null && dialogueRunner.IsDialogueActive) || (RoomStationsController.Instance != null && RoomStationsController.Instance.IsOpen));
 
     private static int pointerFrame=-1,clickFrame=-1;private static InteractiveObject pointerTarget;

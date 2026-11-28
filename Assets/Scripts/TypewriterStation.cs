@@ -55,7 +55,7 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private System.Func<bool> campaignAllowsInput;
     private System.Func<string> lineBreakInstruction;
-    private bool CampaignAllowsInput => campaignAllowsInput == null || campaignAllowsInput();
+    private bool CampaignAllowsInput => !RoomSettingsUI.BlocksPointer && (campaignAllowsInput == null || campaignAllowsInput());
 
     public void ConfigureCampaign(System.Func<bool> allowsInput, System.Func<string> lineBreakHint)
     {

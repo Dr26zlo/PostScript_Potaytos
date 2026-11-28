@@ -230,6 +230,7 @@ public sealed class RoomLamp : MonoBehaviour
 
     private void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if(storyBroken&&isOn&&Time.unscaledTime>=flashUntil){isOn=false;ApplyState();}
         if (windowLight != null) windowLight.intensity = Mathf.MoveTowards(windowLight.intensity, isOn ? .18f : 1.05f, Time.unscaledDeltaTime * 2f);
         if (moonLight != null) moonLight.intensity = Mathf.MoveTowards(moonLight.intensity, isOn ? .10f : .72f, Time.unscaledDeltaTime * 2f);

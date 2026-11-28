@@ -21,7 +21,8 @@ public sealed partial class DemoDirector : MonoBehaviour
  internal void GrantFlag(string flag) => flags.Add(flag);
  public string ConfigurationError { get; private set; }
  public int Step => taskCycle.CurrentIndex;
- public string Mode { get; private set; } = "welcome";
+ private string mode = "welcome";
+ public string Mode { get => RoomSettingsUI.IsOpen ? "settings" : mode; private set => mode = value; }
  private DialogueRunner dialogue; private CameraMovement movement; private TypewriterStation machine;
  private Guest guest; private DemoOrder order; private DemoOption selected; private TaskCycle taskCycle;
  private readonly List<DialogueObject> nodes = new List<DialogueObject>();
@@ -340,6 +341,7 @@ public sealed partial class DemoDirector : MonoBehaviour
  public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=true;movement.FocusOn(reward.transform);Say("Вы",new[]{reward.Description},CloseReward);}
  private void OnGUI()
  {
+  if(RoomSettingsUI.IsOpen)return;
   if(!string.IsNullOrEmpty(ConfigurationError))
   {
    GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;

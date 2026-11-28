@@ -38,6 +38,7 @@ public class TypewriterZoomArea : MonoBehaviour
 
     void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if (IsFocused && cameraScript.CurrentFocus != focusPoint) focusedArea = null;
         if (IsFocused && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)))
         {

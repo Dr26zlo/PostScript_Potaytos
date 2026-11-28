@@ -59,6 +59,7 @@ public sealed class RoomStationsController : MonoBehaviour
     }
     private void Update()
     {
+        if (RoomSettingsUI.BlocksPointer) return;
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room" && !(DemoDirector.Instance.Mode == "archive" && IsOpen)) return;
         if(IsReading)return;
         if (room == null) return;

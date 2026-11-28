@@ -7,7 +7,7 @@ public class DialogueClickHandler : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (runner != null)
+        if (!RoomSettingsUI.BlocksPointer && runner != null)
         {
             runner.OnScreenClicked();
         }

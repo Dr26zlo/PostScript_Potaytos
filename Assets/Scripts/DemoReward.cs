@@ -21,6 +21,7 @@ public sealed class DemoReward : MonoBehaviour
  }
  private void Update()
  {
+  if(RoomSettingsUI.BlocksPointer)return;
   if(DemoDirector.Instance==null||DemoDirector.Instance.Mode!="room")return;
   var cam=Camera.main;if(cam==null)return;var move=cam.GetComponent<CameraMovement>();if(move.HasFocus)return;
   var ray=cam.ViewportPointToRay(new Vector3(Input.mousePosition.x/Screen.width,Input.mousePosition.y/Screen.height));
