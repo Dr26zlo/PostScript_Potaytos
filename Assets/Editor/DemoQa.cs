@@ -47,7 +47,7 @@ public static class DemoQa
    if(SessionState.GetBool("Postcript.LetterOnly",false)){
     var view=UnityEngine.Object.FindObjectOfType<DemoMemoryView>();
     if(!view.IsOpen){typeof(DemoDirector).GetProperty("Mode").GetSetMethod(true).Invoke(d,new object[]{"memory"});view.Open(d.Content.puzzles.First(p=>p.mode=="table"),()=>{});holdUntil=last+1;return;}
-    var state=Get(view,"state");var pieces=(IList)Get(state,"pieces");Assert(pieces.Count==6,"Letter is not a six-piece sheet");
+    var state=Get(view,"state");var pieces=(IList)Get(state,"pieces");Assert(pieces.Count==7,"Letter is not a seven-piece sheet");
     if(verified.Add("letter-scattered")){
      var widths=pieces.Cast<object>().Select(p=>((Rect)Get(p,"rect")).width).ToArray();var heights=pieces.Cast<object>().Select(p=>((Rect)Get(p,"rect")).height).ToArray();
      Assert(widths.Max()-widths.Min()>60&&heights.Max()-heights.Min()>100,"Letter fragments do not vary in size");
@@ -59,7 +59,7 @@ public static class DemoQa
      for(int attempt=0;attempt<pieces.Count;attempt++)foreach(var piece in pieces)Call(view,"Snap",piece);
      Assert((bool)Get(state,"complete"),"Full letter sheet did not snap together");holdUntil=last+1;return;
     }
-    ScreenCapture.CaptureScreenshot("/tmp/postcript-letter-assembled.png");Log("Six differently sized fragments form one complete letter with readable text");
+    ScreenCapture.CaptureScreenshot("/tmp/postcript-letter-assembled.png");Log("Seven differently sized fragments form one complete letter with readable text");
     SessionState.SetBool("Postcript.Qa",false);SessionState.SetBool("Postcript.QaQuit",true);SessionState.SetInt("Postcript.QaExit",0);EditorApplication.ExitPlaymode();return;
    }
    if(SessionState.GetBool("Postcript.MemoryOnly",false)){

@@ -81,7 +81,7 @@ public static class CampaignConfiguration
         var puzzles = Ids(content.puzzles.Select(x => x.id), "puzzles");
         var flags = new HashSet<string>(documents);
         flags.UnionWith(puzzles.Select(x => x + "_complete"));
-        flags.UnionWith(new[] { "duck_verified", "burial_verified" });
+        flags.UnionWith(new[] { "duck_verified", "burial_verified", "letter_verified", "lantern_place_selected" });
 
         for (int i = 0; i < content.documents.Length; i++)
         {
@@ -90,6 +90,12 @@ public static class CampaignConfiguration
             CheckRect(doc.inkRect, "documents[" + i + "].inkRect");
             CheckRect(doc.uvRect, "documents[" + i + "].uvRect");
             CheckRect(doc.backUvRect, "documents[" + i + "].backUvRect");
+            foreach(var secret in doc.secrets ?? Array.Empty<DemoUvSecret>())
+            {
+                Require(secret != null && !string.IsNullOrEmpty(secret.flag), "documents.secrets", "отсутствует флаг чернил");
+                Require(secret.rect != null && secret.rect.Length == 4, "documents.secrets.rect", "отсутствует область чернил");
+                CheckRect(secret.rect, "documents.secrets.rect");
+            }
         }
         for (int i = 0; i < content.orders.Length; i++)
         {

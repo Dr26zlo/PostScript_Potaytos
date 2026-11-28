@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.UI;
 
 public sealed class DemoMemoryView : MonoBehaviour
 {
- private sealed class Piece { public Rect rect;public Vector2 home;public int row,col,group;public string text;public Texture2D paper;public Sprite sprite; }
+ private sealed class Piece { public Rect rect;public Vector2 home;public int row,col,group;public string text;public Texture2D paper;public Sprite sprite;public bool ownsArtwork; }
  private sealed class Junk { public Rect rect;public Sprite sprite; }
  private sealed class State {public List<Piece> pieces=new List<Piece>();public List<Junk> junk=new List<Junk>();public bool complete;}
  private sealed class Visual {public RectTransform rect;public Image image,shadow;public bool junk;public int index;public float lift;}
@@ -29,7 +30,7 @@ public sealed class DemoMemoryView : MonoBehaviour
    if(value.mode=="table")MakeLetterPieces(rng,occupied);
    else for(int row=0;row<value.rows.Length;row++)for(int col=0;col<value.rows[row].parts.Length;col++)
    {
-    var paper=MakePaper(row,col);var p=new Piece{row=row,col=col,group=state.pieces.Count,text=value.rows[row].parts[col],paper=paper,sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f))};
+    var paper=MakePaper(row,col);var p=new Piece{row=row,col=col,group=state.pieces.Count,text=value.rows[row].parts[col],ownsArtwork=true,paper=paper,sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f))};
     p.rect=value.mode=="memory"?Scatter(rng,paper,new Vector2(190,82),occupied):new Rect(440+rng.Next(190),260+rng.Next(80),190,82);
     state.pieces.Add(p);
    }
@@ -55,6 +56,7 @@ public sealed class DemoMemoryView : MonoBehaviour
    var sprite=Resources.Load<Sprite>(data.asset);
    var part=new Piece{row=i/2,col=i%2,group=i,paper=paper,sprite=sprite,home=origin+new Vector2(data.assembled[0],data.assembled[1])*scale};
    part.rect=Scatter(rng,paper,new Vector2(data.size[0],data.size[1])*scale,occupied);
+   if(DemoDirector.Instance.Flags.Contains(puzzle.id+"_complete")){part.rect.position=part.home;part.group=0;state.complete=true;}
    state.pieces.Add(part);
   }
  }
@@ -153,7 +155,7 @@ public sealed class DemoMemoryView : MonoBehaviour
    v.shadow.rectTransform.anchoredPosition=new Vector2(local.x+3+3*v.lift,-local.y-4-3*v.lift);v.shadow.rectTransform.sizeDelta=area.size;v.shadow.color=new Color(0,0,0,.12f+.15f*v.lift);
   }
   if(status!=null)status.color=new Color(1,1,1,RoomReadableUi.HintAlpha);
-  if(status!=null)status.text=state.complete?(puzzle.id=="letter_daughter"?"Но здесь она ждёт… Строка восстановлена.":"Строки восстановлены. Вернитесь к клиенту."):puzzle.hint;
+  if(status!=null)status.text=state.complete?(puzzle.mode=="table"?"Лист собран. Вернитесь, чтобы рассмотреть его.":"Воспоминание восстановлено. Вернитесь к клиенту."):puzzle.hint;
  }
  private Vector2 Pointer(PointerEventData e){RectTransformUtility.ScreenPointToLocalPointInRectangle(container,e.position,null,out Vector2 local);return new Vector2(local.x+640,360-local.y);}
  public void BeginDrag(int index,bool junk,PointerEventData e)
@@ -208,7 +210,7 @@ public sealed class DemoMemoryView : MonoBehaviour
   foreach(var other in state.pieces)
   {
    if(other==piece||other.group==piece.group)continue;
-   if(puzzle.mode=="table"?Mathf.Abs(other.row-piece.row)+Mathf.Abs(other.col-piece.col)!=1:other.row!=piece.row||Mathf.Abs(other.col-piece.col)!=1)continue;
+   if(puzzle.mode!="table" && (other.row!=piece.row||Mathf.Abs(other.col-piece.col)!=1))continue;
    Vector2 expected=puzzle.mode=="table"?other.rect.position+piece.home-other.home:other.rect.position+Vector2.right*((piece.col-other.col)*(224f/240f*190f));
    Vector2 delta=expected-piece.rect.position;if(delta.magnitude>48)continue;
    if(!Allowed(state.pieces.IndexOf(piece),false,delta))continue;
@@ -225,7 +227,7 @@ public sealed class DemoMemoryView : MonoBehaviour
   if(ui!=null)Destroy(ui);
   foreach(var saved in states.Values)foreach(var piece in saved.pieces)
   {
-   if(piece.sprite!=null&&!piece.sprite.name.StartsWith("daughter_letter"))
+   if(piece.ownsArtwork&&piece.sprite!=null)
    {Destroy(piece.sprite);Destroy(piece.paper);}
   }
   if(ovalMask!=null){Destroy(ovalMask.texture);Destroy(ovalMask);}
