@@ -361,11 +361,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   var texture=Resources.Load<Texture2D>("Demo/Art/board");Rect board=FitImage(new Rect(30*s,65*s,Screen.width-60*s,Screen.height-100*s),texture!=null?texture.width/(float)texture.height:1.7f);
   if(texture!=null)
   {
-   var lamp=FindObjectOfType<RoomLamp>();
    Color previous=GUI.color;
-   GUI.color=previous*(lamp!=null&&!lamp.IsOn
-    ?new Color(.50f,.57f,.72f,1f)
-    :new Color(.72f,.67f,.60f,1f));
+   GUI.color=Color.white;
    GUI.DrawTexture(board,texture);
    GUI.color=previous;
   }
