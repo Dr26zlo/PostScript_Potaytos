@@ -368,22 +368,65 @@ public sealed partial class DemoDirector : MonoBehaviour
    // another gamma conversion when rendering this overlay in linear color space.
    Graphics.DrawTexture(board,texture,boardMaterial);
   }
-  Rect inner=new Rect(board.x+board.width*.12f,board.y+board.height*.13f,board.width*.76f,board.height*.72f);
-  int cols=docs.Length<=4?2:4,rows=Mathf.Max(1,Mathf.CeilToInt(docs.Length/(float)cols));float w=inner.width/cols,h=inner.height/rows;
+  Rect inner=new Rect(board.x+board.width*.10f,board.y+board.height*.14f,board.width*.80f,board.height*.70f);
   var pin=Resources.Load<Texture2D>("Demo/UI/pin");
+  string clicked=null;
+  var allNotes=Content.documents.Where(d=>d.storage=="board").ToArray();
   for(int i=0;i<docs.Length;i++)
   {
-   var doc=docs[i];Rect cell=new Rect(inner.x+(i%cols)*w+w*.1f,inner.y+(i/cols)*h+h*.1f,w*.8f,h*.8f);
-   var boardImage=DocumentImage(doc);Rect paper=FitImage(cell,boardImage!=null?boardImage.width/(float)boardImage.height:1.4f);float angle=(i%2==0?-1:1)*(1.8f+i%3*.7f);var matrix=GUI.matrix;
-   GUIUtility.RotateAroundPivot(angle,paper.center);var image=boardImage;
-   if(image!=null)GUI.DrawTexture(paper,image);
-   else {GUI.color=new Color(.9f,.85f,.74f);GUI.DrawTexture(paper,Texture2D.whiteTexture);GUI.color=Color.white;GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));}
-   var documentPin=doc.id=="burial_contract_mark"?PaperTexture("Documents/Revision/burial_note_pin.png"):pin;
-   float pinSize=Mathf.Min(34*s,paper.height*.12f);if(documentPin!=null)GUI.DrawTexture(new Rect(paper.center.x-pinSize/2,paper.y+2,pinSize,pinSize),documentPin,ScaleMode.ScaleToFit);
+   var doc=docs[i];
+   int slot=Array.FindIndex(allNotes,d=>d.id==doc.id);
+   Rect cell=BoardNoteArea(inner,slot,out float angle);
+   var image=DocumentImage(doc);
+   Rect paper=FitImage(cell,image!=null?image.width/(float)image.height:1.4f);
+   Matrix4x4 matrix=GUI.matrix;
+   GUIUtility.RotateAroundPivot(angle,paper.center);
+   if(image!=null && Event.current.type==EventType.Repaint)
+    Graphics.DrawTexture(paper,image,boardMaterial);
+   else if(image==null)
+   {
+    GUI.Label(paper,doc.title,RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*s)));
+   }
+
+   float pinSize=Mathf.Min(23*s,paper.width*.13f);
+   if(pin!=null && Event.current.type==EventType.Repaint)
+   {
+    float offset=(slot%3-1)*paper.width*.09f;
+    Vector2 pinAt=doc.id=="contract_signature"
+     ?new Vector2(paper.x+paper.width*.17f,paper.y+paper.height*.33f)
+     :new Vector2(paper.center.x+offset,paper.y+paper.height*.055f+pinSize*.5f);
+    Rect head=new Rect(pinAt.x-pinSize*.5f,pinAt.y-pinSize*.5f,pinSize,pinSize);
+    // The supplied PNG includes a broad transparent margin around its head.
+    Rect source=new Rect(496f/1536f,250f/1024f,535f/1536f,532f/1024f);
+    Graphics.DrawTexture(head,pin,source,0,0,0,0,Color.white,boardMaterial);
+   }
    GUI.matrix=matrix;
-   if(Event.current.type==EventType.MouseDown&&Event.current.button==0&&paper.Contains(UnrotatePointer(Event.current.mousePosition,paper.center,angle))){if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomStations/BoardPaper"),.65f);inspected=doc.id;Event.current.Use();}
+   if(Event.current.type==EventType.MouseDown && Event.current.button==0 &&
+      paper.Contains(UnrotatePointer(Event.current.mousePosition,paper.center,angle)))
+    clicked=doc.id;
+  }
+  // Resolve the topmost paper first where overlapping notes share a click.
+  if(clicked!=null)
+  {
+   if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomStations/BoardPaper"),.65f);
+   inspected=clicked;
+   Event.current.Use();
   }
  }
+
+ private static Rect BoardNoteArea(Rect area,int index,out float angle)
+ {
+  int slot=(Mathf.Max(0,index)*7)%16;
+  float column=slot%4,row=slot/4;
+  float width=area.width/4f,height=area.height/4f;
+  float driftX=Mathf.Sin(index*2.31f)*.15f;
+  float driftY=Mathf.Cos(index*1.73f)*.13f;
+  float size=.89f+.12f*Mathf.Sin(index*1.37f+.6f);
+  angle=Mathf.Sin(index*2.17f+.3f)*11f;
+  Vector2 center=new Vector2(area.x+(column+.5f+driftX)*width,area.y+(row+.5f+driftY)*height);
+  return new Rect(center.x-width*size*.5f,center.y-height*size*.5f,width*size,height*size);
+ }
+
  private void DrawArchive(DemoDocument[] docs,float s)
  {
   var heading=new GUIStyle(GUI.skin.label){font=RoomReadableUi.Font,fontSize=Mathf.RoundToInt(28*s),alignment=TextAnchor.MiddleCenter};GUI.Label(new Rect(0,25*s,Screen.width,45*s),"Архив писем и рабочих записей",heading);
