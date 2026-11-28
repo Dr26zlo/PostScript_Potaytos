@@ -70,12 +70,13 @@ public sealed class RoomPhoneCall : MonoBehaviour
     }
     private void Update()
     {
-        if (RoomSettingsUI.BlocksPointer) return;
+        if (RoomSettingsUI.IsOpen) return;
         if (!IsRinging || phone == null) return;
         float phase = Time.unscaledTime % 2;
         float shake = phase < .55f || (phase > .75f && phase < 1.3f) ? 1 : 0;
         phone.localPosition = rest + Vector3.right * (Mathf.Sin(Time.unscaledTime * 85) * .025f * shake);
         phone.localRotation = rotation * Quaternion.Euler(0, 0, Mathf.Sin(Time.unscaledTime * 70) * .7f * shake);
+        if (RoomSettingsUI.BlocksPointer) return;
         if (!Input.GetMouseButtonDown(0) || dialogue.IsDialogueActive || (movement != null && movement.HasFocus)) return;
         if (RoomStationsController.Instance != null && RoomStationsController.Instance.IsOpen) return;
         Camera camera = Camera.main;

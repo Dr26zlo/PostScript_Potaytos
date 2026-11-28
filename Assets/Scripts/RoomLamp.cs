@@ -230,7 +230,7 @@ public sealed class RoomLamp : MonoBehaviour
 
     private void Update()
     {
-        if (RoomSettingsUI.BlocksPointer) return;
+        if (RoomSettingsUI.IsOpen) return;
         if(storyBroken&&isOn&&Time.unscaledTime>=flashUntil){isOn=false;ApplyState();}
         if (windowLight != null) windowLight.intensity = Mathf.MoveTowards(windowLight.intensity, isOn ? .18f : 1.05f, Time.unscaledDeltaTime * 2f);
         if (moonLight != null) moonLight.intensity = Mathf.MoveTowards(moonLight.intensity, isOn ? .10f : .72f, Time.unscaledDeltaTime * 2f);
@@ -242,6 +242,7 @@ public sealed class RoomLamp : MonoBehaviour
         foreach (Light2D fill in moonFill)
             fill.intensity = Mathf.MoveTowards(fill.intensity, isOn ? .04f : .31f, Time.unscaledDeltaTime * 2f);
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
+        if (RoomSettingsUI.BlocksPointer) return;
         if (!Input.GetMouseButtonDown(0) || wallSwitch == null || cameraMovement.HasFocus) return;
         Vector3 mouse = Input.mousePosition;
         // The room camera renders to the full-screen RawImage through a RenderTexture.

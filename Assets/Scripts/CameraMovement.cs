@@ -81,7 +81,7 @@ public class CameraMovement : MonoBehaviour
 
     void LateUpdate()
     {
-        if (RoomSettingsUI.BlocksPointer) return;
+        if (RoomSettingsUI.IsOpen) return;
         if (backgroundRenderer == null) return;
 
         Bounds bounds = backgroundRenderer.bounds;
