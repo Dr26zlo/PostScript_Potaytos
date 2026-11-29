@@ -30,6 +30,7 @@ public sealed partial class DemoDirector : MonoBehaviour
  private readonly List<DialogueObject> nodes = new List<DialogueObject>();
  private Action afterDialogue;private Action journalReturn; private bool sequenceDone; private bool started; private string inspected;
  private static bool autoStart;
+ private CollectedShelfView shelfView;
  private DemoReward inspectedReward;private Vector2 archiveScroll;
  private AudioSource boardPaperAudio;
  private Material boardMaterial;
@@ -58,7 +59,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   Instance=this; ReloadConfiguration();
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;dialogue.onDialogueEnd.AddListener(OnDialogueEnd);guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
  private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
  private DialogueChoice Choice(string label,Action action)=>new DialogueChoice{choiceText=label,action=action};
@@ -249,7 +250,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    }));
   }
   node.choices.Add(Choice(order.id=="lantern"?"Выбрать примету":"Перейти к тексту заказа",TextMenu));
-  node.choices.Add(Choice("Вернуться к комнате",()=>{dialogue.EndDialogue();movement.ResetZoom();}));dialogue.StartDialogue(node);
+  dialogue.StartDialogue(node);
  }
  private void TextMenu()
  {
@@ -365,6 +366,25 @@ public sealed partial class DemoDirector : MonoBehaviour
  public bool CanOpenMap => Mode=="room"&&Content!=null&&dialogue!=null&&!dialogue.IsDialogueActive&&machine!=null&&!machine.IsFocused&&
   (RoomStationsController.Instance==null||!RoomStationsController.Instance.IsOpen);
  public void OpenMap(){if(CanOpenMap)InspectDocument("lantern_map");}
+ public void OpenShelves()
+ {
+  if(!CanOpenMap)return;
+  var collected=new List<DemoReward>();
+  foreach(var visit in Content.orders)
+  {
+   if(string.IsNullOrEmpty(visit.reward)||!results.TryGetValue(visit.id,out var result)||!visit.options.Any(o=>o.id==result&&o.reward)||visit.id=="lantern"&&SelectedLanternPlace!=0)continue;
+   var item=FindReward(visit.reward);var reward=item!=null?item.GetComponent<DemoReward>():null;
+   if(reward!=null&&reward.ShelfSprite!=null)collected.Add(reward);
+  }
+  Mode="shelves";movement.enabled=false;
+  shelfView.Open(collected,()=>{Mode="room";movement.enabled=true;},InspectShelfReward);
+ }
+ private void InspectShelfReward(DemoReward reward)
+ {
+  shelfView.Select(reward);Mode="shelf_reward";Say("Вы",new[]{reward.Description},CloseShelfReward);
+ }
+ public void CloseShelfReward(){afterDialogue=null;dialogue.EndDialogue();shelfView.ClearSelection();Mode="shelves";}
+
  public void OpenJournal()=>OpenStorage("board");
  public void OpenArchive()=>OpenStorage("archive");
  private void OpenStorage(string place)
@@ -374,6 +394,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(guidance!=null&&guidance.Stage=="archive"&&place!="archive")return;
   storage=place=="archive"?"archive":"board";Mode=storage=="archive"?"archive":"journal";inspected=null;movement.enabled=false;
   if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(ArchiveDocuments.ToArray());
+  if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomStations/OpenStation"),.14f);
   flags.Add(storage=="archive"?"tutorial_archive_opened":"tutorial_board_opened");
  }
  public void CloseReward(){afterDialogue=null;dialogue.EndDialogue();Mode="room";movement.enabled=true;movement.ResetZoom();inspectedReward=null;}
@@ -392,8 +413,11 @@ public sealed partial class DemoDirector : MonoBehaviour
    return;
   }
   DrawRevisionControls();
+  if(Mode=="room"&&order!=null&&dialogue.IsDialogueActive&&RoomReadableUi.BackButton())
+  {afterDialogue=null;dialogue.EndDialogue();movement.ResetZoom();return;}
   float s=RoomReadableUi.Scale;var label=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*s));label.wordWrap=true;
-  if(Mode=="welcome" || Mode=="ending")
+  if(Mode=="welcome"){DrawWelcomeScreen();return;}
+  if(Mode=="ending")
   {
    GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
    var style=new GUIStyle(label);RoomReadableUi.SetTextColor(style, new Color(.9f,.85f,.72f));style.alignment=TextAnchor.MiddleCenter;
@@ -401,11 +425,11 @@ public sealed partial class DemoDirector : MonoBehaviour
    string doorEnding=doorOutcome=="preserve"?Content.ending.preserve:doorOutcome=="erase"?Content.ending.erase:Content.ending.unresolved;
    string letterOutcome=results.ContainsKey("letter")?results["letter"]:"typo";
    string letterEnding=letterOutcome=="restored"?Content.ending.restored:letterOutcome=="false"?Content.ending.@false:letterOutcome=="typo"?"В моей копии опечатка. Нужно вернуться к подлиннику письма.":Content.ending.check;
-   string text=Mode=="welcome"?"POSTCRIPT\nЛавка писем и воспоминаний\n\nСначала осмотрите доску. На стук откройте дверь.\nЗадавайте вопросы, исследуйте память, печатайте буквы мышью.\nПеренос строки — рычаг машинки вправо.":Content.ending.always+"\n\n"+doorEnding+"\n"+letterEnding+"\n\n"+Content.ending.goal+"\n"+Content.ending.title;
+   string text=Content.ending.always+"\n\n"+doorEnding+"\n"+letterEnding+"\n\n"+Content.ending.goal+"\n"+Content.ending.title;
    GUI.Label(new Rect(Screen.width*.2f,Screen.height*.15f,Screen.width*.6f,Screen.height*.5f),text,style);
    if(Mode=="ending" && RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.64f,260*s,42*s),"Посмотреть доску")){Mode="room";OpenJournal();}
-   if(RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.72f,260*s,45*s),Mode=="welcome"?"Начать":"Заново")){if(started){autoStart=true;SceneManager.LoadScene(SceneManager.GetActiveScene().name);}else Begin(false);}
-   if(Mode=="welcome" && File.Exists(SavePath)&&RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.8f,260*s,45*s),"Продолжить"))Begin(true);
+   if(RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.72f,260*s,45*s),"Заново")){if(started){autoStart=true;SceneManager.LoadScene(SceneManager.GetActiveScene().name);}else Begin(false);}
+
    if(RoomReadableUi.PaperButton(new Rect(Screen.width/2-130*s,Screen.height*.88f,260*s,40*s),"Выход"))Application.Quit();return;
   }
   if(Mode=="reward")

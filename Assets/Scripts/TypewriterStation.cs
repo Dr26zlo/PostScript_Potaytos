@@ -55,7 +55,8 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private System.Func<bool> campaignAllowsInput;
     private System.Func<string> lineBreakInstruction;
-    private bool CampaignAllowsInput => !RoomSettingsUI.BlocksPointer && (campaignAllowsInput == null || campaignAllowsInput());
+    private bool CampaignAllowsDisplay => campaignAllowsInput == null || campaignAllowsInput();
+    private bool CampaignAllowsInput => !RoomSettingsUI.BlocksPointer && CampaignAllowsDisplay;
 
     public void ConfigureCampaign(System.Func<bool> allowsInput, System.Func<string> lineBreakHint)
     {
@@ -457,35 +458,28 @@ public sealed class TypewriterStation : MonoBehaviour
     }
 
     private static float UiScale => RoomReadableUi.Scale;
-    private Rect Toolbar => new Rect((Screen.width - Mathf.Min(560f * UiScale, Screen.width - 32f)) / 2f,
-        Mathf.Lerp(Screen.height + 4f, Screen.height - 104f * UiScale, Mathf.SmoothStep(0f,1f,noteProgress)), Mathf.Min(560f * UiScale, Screen.width - 32f), 86f * UiScale);
+    private Rect Toolbar => new Rect((Screen.width-Mathf.Min(340*UiScale,Screen.width-32))*.5f,
+        Mathf.Lerp(Screen.height+4,Screen.height-112*UiScale,Mathf.SmoothStep(0,1,noteProgress)),Mathf.Min(340*UiScale,Screen.width-32),92*UiScale);
     private Rect NoteRect
     {
         get
         {
-            float width = Mathf.Min(370f * UiScale, Screen.width * .36f);
-            float shownX = Screen.width - width - 12f;
-            float slide = Mathf.SmoothStep(0f, 1f, noteProgress);
-            return new Rect(Mathf.Lerp(Screen.width, shownX, slide), 18f, width, width * 0.42f);
+            float width=Mathf.Min(560*UiScale,Screen.width*.42f);
+            var textStyle=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*UiScale),FontStyle.Bold);textStyle.wordWrap=true;
+            float textHeight=textStyle.CalcHeight(new GUIContent(activeGuest!=null?activeGuest.RequestedText:""),width*.70f);
+            float height=Mathf.Max(132*UiScale,(textHeight+12*UiScale)/.50f);
+            return new Rect(Mathf.Lerp(Screen.width,Screen.width-width-18*UiScale,Mathf.SmoothStep(0,1,noteProgress)),118*UiScale,width,height);
         }
     }
-
     private void DrawOrderNote()
     {
-        if (noteProgress <= 0f || activeGuest == null) return;
-        Rect rect = NoteRect;
-        DrawPaper(orderNote, rect);
-
-        var style = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontSize = Mathf.Clamp(Mathf.RoundToInt(rect.width / 22f), 16, Mathf.RoundToInt(24 * UiScale)),
-            wordWrap = true
-        };
-        if (orderNote != null) RoomReadableUi.SetTextColor(style, new Color(0.18f, 0.12f, 0.09f));
-        float inset = rect.width * 0.065f;
-        GUI.Label(new Rect(rect.x + inset, rect.y, rect.width - 2f * inset, rect.height),
-            activeGuest.RequestedText, style);
+        if(noteProgress<=0||activeGuest==null)return;
+        Rect rect=NoteRect;
+        if(!GameUiArt.Draw("sample",rect,false))DrawPaper(orderNote,rect);
+        var header=RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*UiScale),FontStyle.Bold);header.alignment=TextAnchor.MiddleLeft;
+        GUI.Label(new Rect(rect.x+rect.width*.15f,rect.y+rect.height*.08f,rect.width*.7f,25*UiScale),"Текст заказа",header);
+        var body=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*UiScale),FontStyle.Bold);body.wordWrap=true;body.alignment=TextAnchor.MiddleLeft;
+        GUI.Label(new Rect(rect.x+rect.width*.15f,rect.y+rect.height*.23f,rect.width*.70f,rect.height*.50f),activeGuest.RequestedText,body);
     }
 
     private static void DrawPaper(Sprite sprite, Rect rect)
@@ -523,7 +517,7 @@ public sealed class TypewriterStation : MonoBehaviour
     {
         if (tutorialComplete || HasLineBreakHint) return;
         string instruction = !hasSheet ? "Вставьте лист в машинку" : text.Length == 0
-            ? "Напечатайте образец: нажимайте буквы мышью или на клавиатуре"
+            ? "Напечатайте образец: нажимайте клавиши машинки мышью"
             : line == 0 && activeGuest != null && activeGuest.RequiresLineBreak
                 ? "Напечатайте первую строку образца"
                 : activeGuest != null && line + 1 < activeGuest.RequestedText.Split('\n').Length
@@ -541,32 +535,14 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private void DrawToolbar()
     {
-        float scale = UiScale;
-        Rect area = Toolbar;
-        DrawPaper(orderNote, area);
-        float inset = 30f * scale;
-        float left = area.x + inset;
-        var action = new Rect(left, area.y + 17f * scale, 195f * scale, 30f * scale);
-        var button = RoomReadableUi.PaperLabel(Mathf.RoundToInt(18 * scale), FontStyle.Bold);
-        button.alignment = TextAnchor.MiddleLeft;
-        if (GUI.Button(action, hasSheet ? "−  Снять лист" : "+  Вставить лист", button))
-        {
-            if (hasSheet) TryRemoveSheet(); else TryInsertSheet();
-        }
-        if (action.Contains(Event.current.mousePosition))
-        {
-            Color previous = GUI.color;
-            GUI.color = RoomReadableUi.Ink;
-            GUI.DrawTexture(new Rect(action.x, action.yMax - 2f * scale, action.width - 12f * scale, scale), Texture2D.whiteTexture);
-            GUI.color = previous;
-        }
-        string hint = !hasSheet ? "Вставьте лист, чтобы начать печать." :
-            line + 1 == Lines ? "Последняя строка · снимите готовый лист." :
-            column == Columns ? "Строка заполнена · потяните рычаг вправо." :
-            "Рычаг вправо — новая строка";
-        var hintStyle = PaperLabel(PaperInk, Mathf.RoundToInt(14 * scale));
-        hintStyle.wordWrap = true;
-        GUI.Label(new Rect(left, area.y + 50f * scale, area.width - inset * 2f, 25f * scale), hint, hintStyle);
+        float scale=UiScale;Rect area=Toolbar;
+        var action=new Rect(area.x,area.y,area.width,68*scale);
+        bool clicked=hasSheet?GameUiArt.LabelButton("empty_button",action,"Снять лист"):GameUiArt.Button("insert",action,"Вставить лист");
+        if(clicked){if(hasSheet)TryRemoveSheet();else TryInsertSheet();}
+        string hint=!hasSheet?"Вставьте лист, чтобы начать печать.":column==Columns?"Потяните рычаг вправо.":"Рычаг вправо — новая строка";
+        var style=RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*scale));style.wordWrap=true;style.alignment=TextAnchor.MiddleCenter;
+        RoomReadableUi.SetTextColor(style,new Color(.94f,.89f,.78f));
+        GUI.Label(new Rect(area.x-35*scale,area.y+71*scale,area.width+70*scale,34*scale),hint,style);
     }
 
     public bool HasDeliveryWarning => pendingRecipient != null;
@@ -617,10 +593,10 @@ public sealed class TypewriterStation : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!CampaignAllowsInput) return;
+        if (!CampaignAllowsDisplay) return;
         if (DrawDeliveryWarning()) return;
         Event input = Event.current;
-        HandleMouse(input);
+        if(!RoomSettingsUI.BlocksPointer)HandleMouse(input);
         DrawOrderNote();
         if (!IsFocused && Time.unscaledTime < messageUntil &&
             (dialogueRunner == null || !dialogueRunner.IsDialogueActive))

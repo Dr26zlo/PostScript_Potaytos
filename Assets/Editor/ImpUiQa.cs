@@ -1,0 +1,153 @@
+// Run ImpUiQa.Run only in an isolated Unity editor copy; it exits that editor and uses temporary saves.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+[InitializeOnLoad]
+public static class ImpUiQa
+{
+    static readonly BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
+    static int phase;static double until,start;static string fatal;
+    static DemoDirector d;static DialogueRunner dialogue;static Guest guest;
+    static TypewriterStation machine;static TypewriterZoomArea zoom;static TaskCycle cycle;static Transform imp;
+    static Vector3 machineRest,shakeStart;static ImpDisturbance effect;
+    static float maximumSwing,maximumPropShift;static int flickers;static bool? lastLight;
+    static readonly List<string> report=new List<string>();
+    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-imp-ui");
+    static ImpUiQa(){EditorApplication.update+=Tick;Application.logMessageReceived+=(m,t,type)=>{if(type==LogType.Error||type==LogType.Exception)fatal=m+"\n"+t;};}
+    public static void Run()
+    {
+        Directory.CreateDirectory(Output);Environment.SetEnvironmentVariable("POSTCRIPT_QA","1");Environment.SetEnvironmentVariable("POSTCRIPT_CONTENT_PATH","/tmp/imp-ui-no-config.json");
+        typeof(DemoQa).GetMethod("SetView",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{1600,900});
+        EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");EditorWindow.GetWindow(typeof(Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
+        Application.runInBackground=true;PlayerSettings.runInBackground=true;SessionState.SetBool("ImpUiQa",true);EditorApplication.EnterPlaymode();
+    }
+    static object Get(object o,string n)=>o.GetType().GetField(n,Private).GetValue(o);
+    static void Set(object o,string n,object v)=>o.GetType().GetField(n,Private).SetValue(o,v);
+    static object Call(object o,string n,params object[] args)=>o.GetType().GetMethod(n,Private).Invoke(o,args);
+    static void Mode(string value)=>typeof(DemoDirector).GetProperty("Mode").GetSetMethod(true).Invoke(d,new object[]{value});
+    static void Flag(string name)=>Call(d,"GrantFlag",name);
+    static void Clear(){Set(d,"afterDialogue",null);dialogue.EndDialogue();}
+    static void Check(bool value,string message){if(!value)throw new Exception(message);report.Add(message);}
+    static void Shot(string name){ScreenCapture.CaptureScreenshot(Path.Combine(Output,name+".png"));until=EditorApplication.timeSinceStartup+.4;}
+    static void Tick()
+    {
+        if(!SessionState.GetBool("ImpUiQa",false)||!EditorApplication.isPlaying)return;
+        EditorApplication.QueuePlayerLoopUpdate();
+        try
+        {
+            if(fatal!=null)throw new Exception(fatal);if(start==0)start=EditorApplication.timeSinceStartup;
+            if(EditorApplication.timeSinceStartup-start>110)throw new Exception("Timed out phase "+phase);
+            d=DemoDirector.Instance;if(d==null||Time.frameCount<25||EditorApplication.timeSinceStartup<until)return;
+            dialogue=Object.FindObjectOfType<DialogueRunner>();machine=Object.FindObjectOfType<TypewriterStation>();cycle=Object.FindObjectOfType<TaskCycle>();imp=(Transform)Get(d,"imp");
+            if(effect!=null&&effect.IsPlaying)
+            {
+                var roomLamp=Object.FindObjectOfType<RoomLamp>();
+                if(lastLight.HasValue&&lastLight.Value!=roomLamp.IsOn)flickers++;lastLight=roomLamp.IsOn;
+                if((bool)Get(roomLamp,"disturbing"))
+                {
+                    var fixture=(SpriteRenderer)Get(roomLamp,"lamp");
+                    maximumSwing=Mathf.Max(maximumSwing,Quaternion.Angle((Quaternion)Get(roomLamp,"fixtureRotation"),fixture.transform.localRotation));
+                }
+                maximumPropShift=Mathf.Max(maximumPropShift,Vector3.Distance(machineRest,machine.transform.localPosition));
+            }
+            Advance();
+        }
+        catch(Exception e){File.WriteAllText(Path.Combine(Output,"report.txt"),"FAIL phase "+phase+"\n"+e+"\n"+string.Join("\n",report));SessionState.SetBool("ImpUiQa",false);EditorApplication.Exit(1);}
+    }
+    static void Advance()
+    {
+        switch(phase++)
+        {
+            case 0:
+                Check(d.ConfigurationError==null,"Campaign validates");
+                Check(GameUiArt.Load("start").width==2172,"Production UI keeps original full resolution");
+                Check(Resources.Load<AudioClip>("RoomStations/OpenStation")!=null,"Supplied station-opening sound imported");
+                Check(Resources.Load<AudioClip>("PhoneAudio/ImpStatic")!=null,"Pure noise clip imported");
+                Check(d.Content.orders.All(o=>o.questions.All(q=>q.label!="Вернуться к комнате")),"Return-to-room is not a dialogue question");
+                Shot("01-start-screen");return;
+            case 1:
+                Mode("room");d.GetComponent<CameraMovement>().enabled=true;
+                var results=(Dictionary<string,string>)Get(d,"results");
+                foreach(var pair in new[]{"lantern=precise","conductor=bridge","doors=preserve","letter=restored","duck=both"})
+                {var parts=pair.Split('=');results[parts[0]]=parts[1];}
+                Flag("lantern_place_0");
+                foreach(var visit in d.Content.orders.Where(o=>!string.IsNullOrEmpty(o.reward)))
+                {var item=(GameObject)Call(d,"FindReward",visit.reward);if(item!=null)item.SetActive(true);}
+                d.OpenJournal();
+                Check(((AudioSource)Get(d,"boardPaperAudio")).isPlaying,"Opening board plays quiet assigned sound");d.CloseJournal();
+                d.OpenShelves();until=EditorApplication.timeSinceStartup+.6;return;
+            case 2:
+                Check(d.Mode=="shelves"&&((IList)Get(d.GetComponent<CollectedShelfView>(),"rewards")).Count==5,"Shelf screen contains the five earned rewards");
+                Shot("02-shelves");return;
+            case 3:
+                d.GetComponent<CollectedShelfView>().Close();
+                guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="lantern"));Flag("lantern_met");
+                guest.Interact();
+                var node=(DialogueObject)Get(dialogue,"currentNode");Check(node.choices.All(x=>x.choiceText!="Вернуться к комнате"),"Client menu has no return-to-room choice");
+                Clear();d.GetComponent<CameraMovement>().ResetZoom();guest.SetExpectedText("Пропал колокольчик\nПервый фонарь к мосту\nЗнак четырнадцать",true);machine.TakeOrder(guest);
+                zoom=Object.FindObjectOfType<TypewriterZoomArea>();zoom.EnterTypewriterMode();until=EditorApplication.timeSinceStartup+1.2;return;
+            case 4:
+                Check(zoom.CanType,"Typewriter still focuses and accepts its mouse controls");
+                Shot("03-typewriter-ui");return;
+            case 5:
+                zoom.ExitTypewriterMode();machine.ReleaseOrder(guest);Object.DestroyImmediate(guest.gameObject);guest=null;
+                Set(d,"guest",null);Set(d,"order",null);Set(d,"selected",null);Clear();Mode("room");
+                Flag("uv_flashlight");Set(d,"flashlightOn",true);Call(d,"InspectDocument","daughter_letter",null);until=EditorApplication.timeSinceStartup+.5;return;
+            case 6:
+                Shot("04-reading-no-switch");return;
+            case 7:
+                d.CloseJournal();machineRest=machine.transform.localPosition;
+                d.StartCoroutine((IEnumerator)Call(d,"NewImpScene",false));return;
+            case 8:
+                if(!cycle.Door.IsWaiting){phase--;return;}
+                Check(!imp.gameObject.activeSelf,"No Imp during initial door knock");cycle.Door.OpenForWaitingGuest();until=EditorApplication.timeSinceStartup+.2;return;
+            case 9:
+                Check(((GameObject)Get(cycle.Door,"openDoor")).activeSelf&&!imp.gameObject.activeSelf,"Door opens to an empty corridor");Shot("05-empty-door");return;
+            case 10:
+                if(!cycle.Phone.IsRinging){phase--;return;}
+                Check(!((GameObject)Get(cycle.Door,"openDoor")).activeSelf&&!imp.gameObject.activeSelf,"Door closes before phone rings, Imp still absent");
+                cycle.Phone.Answer();Check(cycle.Phone.IsTalking&&!dialogue.IsDialogueActive&&d.Mode=="phone_noise","Answering starts static without dialogue");until=EditorApplication.timeSinceStartup+.4;return;
+            case 11:
+                Shot("06-phone-static");return;
+            case 12:
+                if(!imp.gameObject.activeSelf||!dialogue.IsDialogueActive){phase--;return;}
+                Check(!cycle.Phone.IsTalking,"Imp appears only after static call ends");Shot("07-imp-dialogue");return;
+            case 13:
+                if(!(bool)Get(d,"sequenceDone"))
+                {
+                    if(dialogue.IsDialogueActive)
+                    {
+                        if((bool)Get(dialogue,"revealing"))dialogue.OnScreenClicked();
+                        else {var current=(DialogueObject)Get(dialogue,"currentNode");if(current.choices.Count>0)current.choices[0].action();else dialogue.OnScreenClicked();}
+                    }
+                    phase--;return;
+                }
+                return;
+            case 14:
+                effect=d.GetComponent<ImpDisturbance>();if(effect==null||!effect.IsPlaying){phase--;return;}
+                shakeStart=Camera.main.transform.position;until=EditorApplication.timeSinceStartup+1;return;
+            case 15:
+                Check(effect.IsPlaying&&d.Mode=="imp_event","Room disturbance follows dialogue");
+                Check(Vector3.Distance(shakeStart,Camera.main.transform.position)>.01f,"Camera shakes during disturbance");Shot("08-room-disturbance");return;
+            case 16:
+                if(effect.BlackAlpha<.99f){phase--;return;}
+                Check(!imp.gameObject.activeSelf&&!Object.FindObjectOfType<RoomLamp>().IsOn,"Imp and lamp disappear during hard black frame");Shot("09-black-frame");return;
+            case 17:
+                if(effect.IsPlaying||d.Mode!="room"){phase--;return;}
+                Check(d.Flags.Contains("lamp_broken")&&!Object.FindObjectOfType<RoomLamp>().IsOn&&!imp.gameObject.activeSelf,"Fade returns to room with broken lamp and no Imp");
+                Check(Vector3.Distance(machineRest,machine.transform.localPosition)<.001f,"Props restored after shaking");
+                Check(Quaternion.Angle(Camera.main.transform.rotation,Quaternion.identity)<.01f,"Camera shake rotation fully restored");
+                Check(maximumSwing>6&&flickers>=6&&maximumPropShift>.01f,"Lamp visibly swings and flickers while props shake");Shot("10-after-imp");return;
+            case 18:
+                File.WriteAllText(Path.Combine(Output,"report.txt"),"PASS\n"+string.Join("\n",report));SessionState.SetBool("ImpUiQa",false);EditorApplication.Exit(0);return;
+        }
+    }
+}

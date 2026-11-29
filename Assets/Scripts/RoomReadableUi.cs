@@ -23,11 +23,11 @@ public static class RoomReadableUi
             state.textColor = color;
     }
 
-    public static Rect BackRect => new Rect(18, 0, 64 * Scale, 110 * Scale);
+    public static Rect BackRect => new Rect(18*Scale, 0, 78*Scale, 100*Scale);
     public static bool BackButton()
     {
         var sprite = Resources.Load<Sprite>("Demo/UI/back-bookmark");
-        if(sprite!=null)DrawPaper(sprite,BackRect);
+        if(sprite!=null)GameUiArt.DrawTexture(sprite.texture,BackRect,true);
         return GUI.Button(BackRect,GUIContent.none,GUIStyle.none);
     }
 

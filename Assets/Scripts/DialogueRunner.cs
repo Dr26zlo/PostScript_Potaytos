@@ -101,6 +101,11 @@ public class DialogueRunner : MonoBehaviour
         var obj=Instantiate(choiceButtonPrefab,choicesContainer);
         var label=obj.GetComponentInChildren<Text>();if(label!=null)label.text=choice.choiceText;
         RoomReadableUi.ConfigureChoice(obj);
+        if(choice.choiceText=="← Назад")
+        {
+            if(label!=null)label.text="";
+            var picture=obj.GetComponent<Image>();picture.sprite=Resources.Load<Sprite>("Demo/UI/back-bookmark");picture.preserveAspect=true;
+        }
         obj.GetComponent<Button>().onClick.AddListener(()=>OnChoiceClicked(choice));
     }
 

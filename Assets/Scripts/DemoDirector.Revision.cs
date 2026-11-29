@@ -41,10 +41,26 @@ public sealed partial class DemoDirector
         sequenceDone = false;
         var door = taskCycle.Door;
         yield return door.WaitForPlayer();
-        door.SetOpen(true);
-        if(imp!=null)imp.gameObject.SetActive(true);
-        yield return new WaitForSecondsRealtime(.35f);
-        door.SetOpen(false);
+        if(!second)
+        {
+            Mode="imp_event";movement.HoldDialogueOverview();
+            door.SetOpen(true);
+            yield return new WaitForSeconds(.9f);
+            door.SetOpen(false);
+            yield return new WaitForSeconds(.45f);
+            Mode="room";
+            yield return taskCycle.Phone.RingNoiseAndWait(()=>Mode="phone_noise",()=>Mode=="room");
+            Mode="imp_event";movement.HoldDialogueOverview();
+            yield return new WaitForSeconds(.35f);
+            if(imp!=null)imp.gameObject.SetActive(true);
+            yield return new WaitForSeconds(.45f);
+            Mode="room";
+        }
+        else
+        {
+            door.SetOpen(true);if(imp!=null)imp.gameObject.SetActive(true);
+            yield return new WaitForSeconds(.35f);door.SetOpen(false);
+        }
         if(second)
         {
             Say("Вы",new[]{"Мальчик разговаривает с пропавшим из дела Кряка. Что ты знаешь о нём?"},()=>
@@ -75,12 +91,17 @@ public sealed partial class DemoDirector
             });
         }
         yield return new WaitUntil(()=>sequenceDone);
-        if(imp!=null)imp.gameObject.SetActive(false);
-        movement.ResetZoom();
         if(!second)
         {
-            flags.Add("lamp_broken");
-            FindObjectOfType<RoomLamp>().BreakForStory(true);
+            Mode="imp_event";
+            var eventView=gameObject.GetComponent<ImpDisturbance>()??gameObject.AddComponent<ImpDisturbance>();
+            yield return eventView.Play(imp,FindObjectOfType<RoomLamp>(),movement);
+            flags.Add("lamp_broken");Mode="room";Save();
+        }
+        else
+        {
+            if(imp!=null)imp.gameObject.SetActive(false);
+            movement.ResetZoom();
         }
     }
 
@@ -248,12 +269,6 @@ public sealed partial class DemoDirector
     private void DrawReadingTools(Rect area,DemoDocument doc)
     {
         float scale=RoomReadableUi.Scale;
-        // This is the same wall switch, using its sprite, state and sound.
-        var toggle=new Rect(25*scale,area.y+65*scale,72*scale,100*scale);
-        var switchImage=Resources.Load<Texture2D>("RoomStations/WallSwitch");
-        if(switchImage!=null)GUI.DrawTexture(toggle,switchImage,ScaleMode.ScaleToFit);
-        if(GUI.Button(toggle,GUIContent.none,GUIStyle.none))readingLamp.ToggleFromReader();
-        GUI.Label(new Rect(10*scale,toggle.yMax+8*scale,110*scale,65*scale),flags.Contains("lamp_broken")?"Лампа сломана":"Свет в комнате",ReaderCaption(17*scale));
         if(!HasFlashlight)return;
         float width=Mathf.Min(Screen.width*.105f,130*scale);
         Rect icon=new Rect(area.xMax+12,area.center.y-width*.7f,width,width*1.4f);
@@ -265,7 +280,7 @@ public sealed partial class DemoDirector
         }
         if(GUI.Button(icon,GUIContent.none,GUIStyle.none))flashlightOn=!flashlightOn;
         GUI.Label(new Rect(icon.x-10,icon.yMax+8*scale,icon.width+20,65*scale),flashlightOn?"УФ включён":"УФ-фонарик",ReaderCaption(17*scale));
-        string hint=flashlightOn&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":
+        string hint=!string.IsNullOrEmpty(doc.uvPng)&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":
             !flashlightOn&&!string.IsNullOrEmpty(doc.uvPng)?"Включите фонарик и исследуйте бумагу":"";
         if(hint.Length>0)GUI.Label(new Rect(area.x,Screen.height-75*scale,area.width,65*scale),hint,ReaderCaption(20*scale));
     }

@@ -130,7 +130,8 @@ public sealed class DemoMemoryView : MonoBehaviour
   if(puzzle.mode=="memory")Picture("Последний слой — графитовый контур",container,Surface,Resources.Load<Sprite>("Demo/Memory/graphite-rim"),Color.white);
   Label("Название",container,new Rect(240,12,800,45),puzzle.title,24,Color.white);
   status=Label("Подсказка",container,new Rect(160,655,960,55),puzzle.hint,22,Color.white);
-  var back=Picture("Назад",ui.transform,new Rect(18,0,64,110),Resources.Load<Sprite>("Demo/UI/back-bookmark"),Color.white,true);
+  var back=Picture("Назад",ui.transform,new Rect(18,0,78,100),Resources.Load<Sprite>("Demo/UI/back-bookmark"),Color.white,true);
+  back.preserveAspect=true;
   var backButton=back.gameObject.AddComponent<Button>();backButton.onClick.AddListener(Close);
   SyncVisuals(true);
  }

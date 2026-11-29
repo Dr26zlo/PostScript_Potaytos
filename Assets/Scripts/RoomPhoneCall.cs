@@ -13,6 +13,8 @@ public sealed class RoomPhoneCall : MonoBehaviour
     private DialogueRunner dialogue;
     private CameraMovement movement;
     private DialogueObject question, reply, thanks, activeConversation;
+    private bool noiseOnly;
+    private float noiseDuration;
     private System.Action onAnswer;
     private System.Func<bool> canAnswer;
 
@@ -68,6 +70,20 @@ public sealed class RoomPhoneCall : MonoBehaviour
         audioSource.loop = true; audioSource.Play();
         yield return new WaitUntil(() => !IsRinging && !IsTalking);
     }
+    public IEnumerator RingNoiseAndWait(System.Action answered,System.Func<bool> canAnswer,float duration=2.8f)
+    {
+        noiseOnly=true;noiseDuration=duration;
+        yield return RingAndWait(answered,canAnswer:canAnswer);
+        noiseOnly=false;
+    }
+    private IEnumerator PlayNoise()
+    {
+        audioSource.clip=Resources.Load<AudioClip>("PhoneAudio/ImpStatic");audioSource.loop=true;
+        float previousVolume=audioSource.volume;audioSource.volume=.32f;
+        if(audioSource.clip!=null)audioSource.Play();
+        yield return new WaitForSeconds(noiseDuration);
+        audioSource.volume=previousVolume;audioSource.loop=false;Finish();
+    }
     private void Update()
     {
         if (RoomSettingsUI.IsOpen) return;
@@ -100,6 +116,11 @@ public sealed class RoomPhoneCall : MonoBehaviour
         onAnswer?.Invoke();
         onAnswer = null;
         canAnswer = null;
+        if(noiseOnly)
+        {
+            if(movement!=null)movement.FocusOn(phone);
+            StartCoroutine(PlayNoise());return;
+        }
         dialogue.onDialogueEnd.AddListener(Finish);
         if (movement != null) movement.FocusOn(phone);
         dialogue.StartDialogue(activeConversation);

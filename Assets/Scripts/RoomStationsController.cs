@@ -105,6 +105,7 @@ public sealed class RoomStationsController : MonoBehaviour
         if (IsOpen || (DemoDirector.Instance==null && movement.HasFocus) || (dialogue != null && dialogue.IsDialogueActive) || station < 1 || station > 2) return;
         GameObject prefab = Resources.Load<GameObject>(station == 1 ? "RoomStations/Board" : "RoomStations/Archive");
         if (prefab == null) return;
+        if(DemoDirector.Instance==null)audioSource.PlayOneShot(Resources.Load<AudioClip>("RoomStations/OpenStation"),.14f);
         kind = station;
         panel = Instantiate(prefab);
         panel.name = station == 1 ? "Доска — крупный план" : "Архив — крупный план";

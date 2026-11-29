@@ -21,7 +21,9 @@ public sealed class RoomLamp : MonoBehaviour
     private AudioSource audioSource;
     private AudioClip switchOnSound, switchOffSound;
     private bool isOn;
-    private bool storyBroken;
+    private bool storyBroken,disturbing;
+    private Vector3 fixtureRest,fixturePivot,beamRest,shadeRest;
+    private Quaternion fixtureRotation,beamRotation;
     private readonly List<Light2D> accentLights = new List<Light2D>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -213,8 +215,36 @@ public sealed class RoomLamp : MonoBehaviour
         return light;
     }
 
+    public void BeginDisturbance()
+    {
+        if(disturbing)return;
+        disturbing=true;fixtureRest=lamp.transform.localPosition;fixtureRotation=lamp.transform.localRotation;
+        fixturePivot=fixtureRest+fixtureRotation*(Vector3.up*lamp.sprite.bounds.max.y*lamp.transform.localScale.y);
+        beamRest=roomLight.transform.position;beamRotation=roomLight.transform.rotation;shadeRest=shadeLight.transform.position;
+    }
+    public void AnimateDisturbance(float time,float strength)
+    {
+        if(!disturbing)return;
+        float angle=Mathf.Sin(time*5.4f)*14f*strength;
+        var swing=Quaternion.Euler(0,0,angle);
+        lamp.transform.localRotation=swing*fixtureRotation;
+        lamp.transform.localPosition=fixturePivot+swing*(fixtureRest-fixturePivot);
+        roomLight.transform.position=lamp.bounds.center+Vector3.down*.15f;
+        roomLight.transform.rotation=Quaternion.Euler(0,0,angle)*beamRotation;
+        shadeLight.transform.position=lamp.bounds.center;
+        bool flash=Mathf.Sin(time*13f)+Mathf.Sin(time*27f)>.15f;
+        if(isOn!=flash){isOn=flash;ApplyState();}
+    }
+    public void EndDisturbance()
+    {
+        if(!disturbing)return;
+        lamp.transform.localPosition=fixtureRest;lamp.transform.localRotation=fixtureRotation;
+        roomLight.transform.position=beamRest;roomLight.transform.rotation=beamRotation;shadeLight.transform.position=shadeRest;
+        disturbing=false;
+    }
     public void BreakForStory(bool playSound = false)
     {
+        EndDisturbance();
         storyBroken = true;
         isOn = false;
         ApplyState();
@@ -239,6 +269,7 @@ public sealed class RoomLamp : MonoBehaviour
         }
         foreach (Light2D fill in moonFill)
             fill.intensity = Mathf.MoveTowards(fill.intensity, isOn ? .04f : .31f, Time.unscaledDeltaTime * 2f);
+        if(disturbing)return;
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (RoomSettingsUI.BlocksPointer) return;
         if (!Input.GetMouseButtonDown(0) || wallSwitch == null || cameraMovement.HasFocus) return;

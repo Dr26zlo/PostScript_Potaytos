@@ -2,6 +2,21 @@ using UnityEngine;
 public sealed class DemoReward : MonoBehaviour
 {
  private Transform focusPoint;
+ public Sprite ShelfSprite
+ {
+  get
+  {
+   SpriteRenderer best=null;float largest=-1;
+   foreach(var r in GetComponentsInChildren<SpriteRenderer>(true))
+   {
+    if(r.sprite==null||r.GetComponent<SpriteHalo>()!=null)continue;
+    float area=SpriteHit.OpaqueBounds(r.sprite).size.sqrMagnitude;
+    if(best==null||area>largest){best=r;largest=area;}
+    if(Key=="clock"&&r.sprite.name=="Кривые часы"){best=r;break;}
+   }
+   return best!=null?best.sprite:null;
+  }
+ }
  public Transform FocusPoint
  {
   get
@@ -37,7 +52,7 @@ public sealed class DemoReward : MonoBehaviour
    case "glass_fish":reward.Title="Стеклянная рыба";reward.Description="Он носил её как пресс-папье. Пузырёк внутри всё время смотрит в мою сторону.";break;
    case "paper_tram":reward.Title="Бумажный трамвай";reward.Description="Кондукторша сложила его из старого билета. Если подуть, тихо звенит.";break;
    case "clock":reward.Title="Часы Ключницы";reward.Description="У Ключницы они шли, только когда кто-то стучал. Здесь пока тикают.";break;
-   case "sluice_token":reward.Title="Жетон обходчика";reward.Description="Тяжёлый жетон. Два прохода по одной бумаге — теперь это хотя бы записано.";break;
+   case "sluice_token":reward.Title="Жетон Кряка";reward.Description="Кряк оставил его за имя, которое мы вернули его другу. Тяжёлая вещица для такого короткого слова.";break;
    default:reward.Title="Рамка для письма";reward.Description="За стеклом сухо, даже когда в комнате сырость. Для письма самое место.";break;
   }
   item.name=reward.Title;

@@ -10,7 +10,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private static RoomSettingsUI instance;
     private GameObject modal;
     private RectTransform gearRect, shelfRect, mapRect;
-    private Button mapButton;
+    private Button mapButton,shelfButton;
     private bool previousAudioPause;
     private float previousTimeScale;
     private bool ownsPause;
@@ -63,6 +63,8 @@ public sealed class RoomSettingsUI : MonoBehaviour
         gearRect.anchorMin = gearRect.anchorMax = Vector2.one;
         gearRect.anchoredPosition = new Vector2(-80, -70);
         var shelf = ImageButton("Полка предметов", transform, "shelf", new Vector2(1685, 70), new Vector2(90, 82));
+        shelfButton=shelf;
+        shelf.onClick.AddListener(()=>DemoDirector.Instance?.OpenShelves());
         shelfRect = (RectTransform)shelf.transform;
         shelfRect.anchorMin = shelfRect.anchorMax = Vector2.one;
         shelfRect.anchoredPosition = new Vector2(-185, -70);
@@ -71,7 +73,6 @@ public sealed class RoomSettingsUI : MonoBehaviour
         mapRect.anchorMin=mapRect.anchorMax=Vector2.one;
         mapRect.anchoredPosition=new Vector2(-290,-70);
         mapButton.onClick.AddListener(()=>DemoDirector.Instance?.OpenMap());
-        // Reserved for the collected-item shelves. It intentionally has no click handler.
         BuildModal();
     }
 
@@ -159,6 +160,9 @@ public sealed class RoomSettingsUI : MonoBehaviour
         Picture("Надпись выйти", quit.transform, "quit-label", Vector2.zero, new Vector2(146, 48));
         CenterLabel(quit.transform);
         quit.onClick.AddListener(Quit);
+        var back=ImageButton("Назад из настроек",modal.transform,"button",new Vector2(57,50),new Vector2(78,100));
+        var backImage=back.GetComponent<Image>();backImage.sprite=Resources.Load<Sprite>("Demo/UI/back-bookmark");backImage.preserveAspect=true;
+        back.onClick.AddListener(Close);
         modal.SetActive(false);
     }
 
@@ -211,7 +215,9 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private void Update()
     {
         if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
-        if(mapButton!=null)mapButton.interactable=DemoDirector.Instance!=null&&DemoDirector.Instance.CanOpenMap;
+        bool canBrowse=DemoDirector.Instance!=null&&DemoDirector.Instance.CanOpenMap;
+        if(mapButton!=null)mapButton.interactable=canBrowse;
+        if(shelfButton!=null)shelfButton.interactable=canBrowse;
     }
 
     private void OnDestroy()
