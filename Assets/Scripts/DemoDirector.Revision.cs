@@ -271,7 +271,7 @@ public sealed partial class DemoDirector
         if(hint.Length>0)GUI.Label(new Rect(area.x,Screen.height-75*scale,area.width,65*scale),hint,ReaderCaption(20*scale));
     }
 
-    private static readonly Vector2[] MapLamps={new Vector2(657,574),new Vector2(558,465),new Vector2(742,430),new Vector2(803,534),new Vector2(938,335),new Vector2(785,670)};
+    private static readonly Vector2[] MapLamps={new Vector2(593,500),new Vector2(340,493),new Vector2(851,476),new Vector2(848,622),new Vector2(982,375),new Vector2(649,634)};
     private static readonly string[] LanternPlaces={"Первый фонарь к мосту","Фонарь у моста","Фонарь у пекарни","Фонарь у почты","Фонарь на дальней дороге","Фонарь у развилки"};
     private int SelectedLanternPlace
     {
@@ -279,23 +279,7 @@ public sealed partial class DemoDirector
     }
     private void DrawLanternMap(Rect sheet)
     {
-        var positions=new[]{new Vector2(322,266),new Vector2(572,224),new Vector2(198,60),new Vector2(984,405),new Vector2(232,660),new Vector2(989,742)};
-        var sizes=new[]{new Vector2(215,138),new Vector2(175,171),new Vector2(124,180),new Vector2(132,210),new Vector2(185,161),new Vector2(202,175)};
         float sx=sheet.width/1536,sy=sheet.height/1024;
-        for(int i=0;i<positions.Length;i++)
-        {
-            var mark=PaperTexture("Documents/Story/map_mark_"+i+".png");
-            if(mark!=null && Event.current.type==EventType.Repaint)Graphics.DrawTexture(new Rect(sheet.x+positions[i].x*sx,sheet.y+positions[i].y*sy,sizes[i].x*sx,sizes[i].y*sy),mark,boardMaterial);
-        }
-        var names=new[]{"Речной мост","Пекарня Марка","Дом писаря","Отдел крылатых писем","Бар","Городское кладбище"};
-        var mapLabel=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*RoomReadableUi.Scale),FontStyle.Bold);
-        mapLabel.alignment=TextAnchor.UpperCenter;mapLabel.wordWrap=true;
-        for(int i=0;i<positions.Length;i++)
-        {
-            Vector2 center=sheet.position+Vector2.Scale(positions[i]+new Vector2(sizes[i].x*.5f,sizes[i].y),new Vector2(sx,sy));
-            GUI.Label(new Rect(center.x-105*sx,center.y+5*sy,210*sx,60*sy),names[i],mapLabel);
-        }
-        GUI.Label(new Rect(sheet.x+710*sx,sheet.y+638*sy,160*sx,45*sy),"Развилка",mapLabel);
         for(int i=0;i<MapLamps.Length;i++)
         {
             Vector2 point=sheet.position+Vector2.Scale(MapLamps[i],new Vector2(sx,sy));
@@ -312,6 +296,6 @@ public sealed partial class DemoDirector
             }
         }
         string caption=SelectedLanternPlace<0?"Отметьте фонарь по описанию клиента":"Место: "+LanternPlaces[SelectedLanternPlace]+". Примету выберите в диалоге.";
-        GUI.Label(new Rect(sheet.x+sheet.width*.08f,sheet.yMax-sheet.height*.075f,sheet.width*.84f,sheet.height*.065f),caption,RoomReadableUi.PaperLabel(Mathf.RoundToInt(20*RoomReadableUi.Scale),FontStyle.Bold));
+        GUI.Label(new Rect(sheet.x,sheet.yMax+8*RoomReadableUi.Scale,sheet.width,42*RoomReadableUi.Scale),caption,ReaderCaption(20*RoomReadableUi.Scale));
     }
 }
