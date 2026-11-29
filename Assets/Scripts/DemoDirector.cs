@@ -37,6 +37,8 @@ public sealed partial class DemoDirector : MonoBehaviour
  private bool wifeMessageActive;
  private bool conductorBridgeFirst;
  public bool HasClientDialogue => order!=null&&dialogue!=null&&dialogue.IsDialogueActive;
+ private bool mapRestored;
+ internal bool MapWasRestored=>mapRestored;
  public bool HasMap => flags.Contains("lantern_map");
  private DemoGuidance guidance;private string storage="board";private bool resumed;
  private Transform imp; private DemoMemoryView memory;
@@ -94,6 +96,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    }
    foreach(var doc in restored.errors??Array.Empty<DemoDocument>())documentOverrides[doc.id]=doc;
   }
+  mapRestored=restored!=null&&flags.Contains("lantern_map");
   if(flags.Contains("lamp_broken"))FindObjectOfType<RoomLamp>().BreakForStory();
   foreach(var prior in Content.orders)if(results.ContainsKey(prior.id)&&prior.options.Any(o=>o.id==results[prior.id]&&o.reward)&&(prior.id!="lantern"||SelectedLanternPlace==0)){var reward=FindReward(prior.reward);if(reward!=null)reward.SetActive(true);}
   foreach(string id in new[]{"archive_rules","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);

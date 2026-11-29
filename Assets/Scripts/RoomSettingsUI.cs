@@ -11,7 +11,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private GameObject modal;
     private RectTransform gearRect, shelfRect, mapRect;
     private Button mapButton,shelfButton;
-    private float mapArrival;
+    private float mapArrival;private bool mapAcquired;
     private bool previousAudioPause;
     private float previousTimeScale;
     private bool ownsPause;
@@ -75,7 +75,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
         mapRect.anchoredPosition=new Vector2(-290,-70);
         mapButton.onClick.AddListener(()=>DemoDirector.Instance?.OpenMap());
         mapRect.gameObject.SetActive(false);
-        gameObject.AddComponent<BookmarkNavigation>();
+        gameObject.AddComponent<BookmarkNavigation>();gameObject.AddComponent<GameCursor>();
         BuildModal();
     }
 
@@ -219,9 +219,10 @@ public sealed class RoomSettingsUI : MonoBehaviour
         var director=DemoDirector.Instance;
         bool toolbar=director!=null&&director.Mode!="welcome"&&director.Mode!="awakening"&&!director.Mode.StartsWith("ending")&&director.Mode!="imp_event";
         gearRect.gameObject.SetActive(toolbar);shelfRect.gameObject.SetActive(toolbar);
-        bool hasMap=toolbar&&director.HasMap;
+        if(director!=null&&director.HasMap&&!mapAcquired){mapAcquired=true;if(director.MapWasRestored)mapArrival=1;}
+        bool hasMap=toolbar&&mapAcquired;
         mapRect.gameObject.SetActive(hasMap);
-        mapArrival=Mathf.MoveTowards(mapArrival,hasMap?1:0,Time.unscaledDeltaTime/0.5f);
+        if(mapAcquired)mapArrival=Mathf.MoveTowards(mapArrival,1,Time.unscaledDeltaTime/0.5f);
         mapRect.anchoredPosition=new Vector2(-290,Mathf.Lerp(90,-70,Mathf.SmoothStep(0,1,mapArrival)));
         bool canBrowse=director!=null&&director.CanOpenMap;
         if(mapButton!=null)mapButton.interactable=canBrowse&&mapArrival>=1;

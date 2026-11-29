@@ -128,6 +128,8 @@ public sealed class RoomLamp : MonoBehaviour
             new Color(1f, .87f, .71f), .40f, .65f, 3.3f);
         AddAccent("Свет на рабочем столе", room.transform.TransformPoint(new Vector3(-.2f, -7.2f, 0)),
             new Color(1f, .86f, .69f), .42f, 1f, 4.4f);
+        AddAccent("Свет на архиве", room.transform.TransformPoint(new Vector3(10.5f,-7.2f,0)),
+            new Color(1f,.86f,.71f),.48f,.8f,3.8f);
         // Window light remains when the lamp is off, keeping the scene legible.
         windowLight = CreateLight("Холодный свет окна", room.transform.TransformPoint(new Vector3(-10.4f, 1.1f, 0)),
             new Color(.48f, .65f, 1f), .24f, 1.2f, 6.4f);

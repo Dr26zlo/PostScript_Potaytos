@@ -6,18 +6,19 @@ using UnityEngine;
 public sealed partial class DemoDirector
 {
     private AudioSource backgroundScore;
-    private bool impTension,blackoutAudio;
+    private bool impTension,blackoutAudio;private float impEscalation;
     private struct LoopState {public AudioSource source;public float volume;public int sample;}
     private readonly List<LoopState> interruptedLoops=new List<LoopState>();
-    public void SetImpTension(bool active)=>impTension=active;
+    public void SetImpTension(bool active){impTension=active;if(!active)impEscalation=0;}
+    public void SetImpEscalation(float amount){impTension=true;impEscalation=Mathf.Clamp01(amount);}
     private void Update()
     {
         if(RoomSettingsUI.IsOpen||blackoutAudio||backgroundScore==null)return;
-        backgroundScore.volume=Mathf.MoveTowards(backgroundScore.volume,impTension?.36f:.16f,Time.unscaledDeltaTime*.18f);
+        backgroundScore.volume=Mathf.MoveTowards(backgroundScore.volume,impTension?Mathf.Lerp(.45f,.70f,impEscalation):.16f,Time.unscaledDeltaTime*(impEscalation>0?.16f:.09f));
     }
     public void CutAudioForBlackout()
     {
-        blackoutAudio=true;impTension=false;interruptedLoops.Clear();
+        blackoutAudio=true;impTension=false;impEscalation=0;interruptedLoops.Clear();
         foreach(var source in FindObjectsOfType<AudioSource>())
         {
             if(source.isPlaying&&source.loop)interruptedLoops.Add(new LoopState{source=source,volume=source==backgroundScore?.16f:source.volume,sample=source.timeSamples});

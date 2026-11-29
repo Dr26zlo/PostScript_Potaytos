@@ -42,10 +42,19 @@ public sealed class RoomStorm : MonoBehaviour
         striking=true;
         int variant=Random.Range(0,thunder.Length);if(variant==lastVariant)variant=(variant+1)%thunder.Length;lastVariant=variant;
         audioSource.clip=thunder[variant];audioSource.volume=loud?.83f:.42f;audioSource.Play();
-        float strength=loud?1.25f:1;
+        float strength=loud?2.3f:1;
         float[] power={3.8f,0,.9f,0,2.7f,0};float[] duration={.07f,.055f,.045f,.11f,.09f,.10f};
         for(int i=0;i<power.Length;i++){lightning.intensity=power[i]*strength;yield return new WaitForSeconds(duration[i]);}
         lightning.intensity=0;
+        if(loud)
+        {
+            for(int burst=0;burst<2;burst++)
+            {
+                yield return new WaitForSeconds(1.55f);
+                lightning.intensity=7.5f+burst;yield return new WaitForSeconds(.10f);lightning.intensity=0;
+                yield return new WaitForSeconds(.07f);lightning.intensity=5.2f+burst;yield return new WaitForSeconds(.14f);lightning.intensity=0;
+            }
+        }
         yield return new WaitForSeconds(audioSource.clip!=null?audioSource.clip.length:2);
         striking=false;remaining=Random.Range(28f,55f);strike=null;
     }

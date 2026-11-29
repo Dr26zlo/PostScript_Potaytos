@@ -47,7 +47,7 @@ public sealed partial class DemoDirector
         {
             Mode="imp_event";movement.ResetZoom();SetImpTension(true);
             door.SetOpen(true);
-            yield return new WaitForSeconds(.9f);
+            yield return new WaitForSeconds(2.6f);
             door.SetOpen(false);
             yield return new WaitForSeconds(.45f);
             Mode="room";
@@ -210,7 +210,7 @@ public sealed partial class DemoDirector
         {
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
             if(paperLighting==null)paperLighting=new Material(Resources.Load<Shader>("Demo/UI/PaperLighting"));
-            paperBrightness=Mathf.MoveTowards(paperBrightness,ReadingLampOn?1:.56f,Time.unscaledDeltaTime*1.7f);
+            paperBrightness=Mathf.MoveTowards(paperBrightness,ReadingLampOn?1:.32f,Time.unscaledDeltaTime*1.7f);
             paperLighting.SetFloat("_Brightness",paperBrightness);
             if(image!=null)PaperCanvas.Draw(sheet,image,area,paperLighting);
         }
@@ -226,12 +226,12 @@ public sealed partial class DemoDirector
         {
             Vector2 pointer=screenPointer;
             Vector2 normalized=new Vector2((pointer.x-sheet.x)/sheet.width,(pointer.y-sheet.y)/sheet.height);
-            bool shining=HasFlashlight&&flashlightOn&&viewportHit;
+            bool shining=HasFlashlight&&flashlightOn;
             uvReveal.Illuminate(normalized,aspect,.17f,shining&&!ReadingLampOn,Time.unscaledDeltaTime);
             if(!ReadingLampOn)uvReveal.Draw(sheet,PaperTexture(doc.uvPng),area);
             if(shining)
             {
-                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.35f:.55f,area);
+                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.35f:.55f,new Rect(0,0,Screen.width,Screen.height));
             }
             if(shining&&!ReadingLampOn)
             foreach(var secret in doc.secrets??Array.Empty<DemoUvSecret>())

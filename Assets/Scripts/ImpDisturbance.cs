@@ -39,10 +39,11 @@ public sealed class ImpDisturbance : MonoBehaviour
         black=shade.GetComponent<Image>();black.color=Color.clear;
         lamp.BeginDisturbance();
         FindObjectOfType<RoomStorm>()?.Strike(true);
-        const float duration=3.4f;
+        const float duration=5.6f;
         for(float elapsed=0;elapsed<duration;elapsed+=Time.deltaTime)
         {
-            float intensity=Mathf.SmoothStep(.25f,1f,elapsed/duration);
+            float intensity=Mathf.Pow(Mathf.SmoothStep(0,1,elapsed/duration),1.35f);
+            DemoDirector.Instance?.SetImpEscalation(intensity);
             lamp.AnimateDisturbance(elapsed,intensity);
             movement.transform.position=cameraRest+new Vector3(Mathf.Sin(elapsed*39f),Mathf.Sin(elapsed*31f+.7f),0)*(.17f*intensity);
             movement.transform.rotation=cameraRotation*Quaternion.Euler(0,0,Mathf.Sin(elapsed*29f)*.55f*intensity);

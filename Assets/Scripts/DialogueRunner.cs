@@ -41,7 +41,7 @@ public class DialogueRunner : MonoBehaviour
             {
                 float pitch=currentNode.speakerName=="Кряк"?.83f:currentNode.speakerName=="Имп"?.91f:currentNode.speakerName=="Кондукторша"?1.16f:1f;
                 letterAudio.pitch=pitch+(Time.frameCount%5-2)*.018f;
-                letterAudio.PlayOneShot(letterAudio.clip,.17f);nextLetterSound=Time.unscaledTime+.055f;
+                letterAudio.PlayOneShot(letterAudio.clip,.34f);nextLetterSound=Time.unscaledTime+.055f;
             }
         }
         dialogueText.text=fullText.Substring(0,count);
