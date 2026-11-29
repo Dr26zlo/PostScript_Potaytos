@@ -64,7 +64,7 @@ public sealed partial class DemoDirector
         if(second)
         {
             Say("Вы",new[]{"Мальчик разговаривает с пропавшим из дела Кряка. Что ты знаешь о нём?"},()=>
-                Say("Имп",new[]{"О, ты уже научился читать то, чего будто нет. Только собственный договор так и не дочитал.","На. Теперь хотя бы знаешь, у кого спросить."},()=>{AddDocument("contract_end");sequenceDone=true;}));
+                Say("Имп",new[]{"О, ты уже научился читать то, чего будто нет. Только собственный договор так и не дочитал.","На. Теперь хотя бы знаешь, у кого спросить."},()=>{AddDocument("contract_end");InspectDocument("contract_end",()=>sequenceDone=true);}));
         }
         else
         {
@@ -82,7 +82,7 @@ public sealed partial class DemoDirector
                         foreach(var entry2 in branch.followups)
                         {
                             var q=entry2;
-                            next.choices.Add(Choice(q.label,()=>Say("Имп",new[]{q.answer,Content.imp.outro},()=>{AddDocument("contract_night");sequenceDone=true;})));
+                            next.choices.Add(Choice(q.label,()=>Say("Имп",new[]{q.answer,Content.imp.outro},()=>{AddDocument("contract_night");ShowImpContract(()=>sequenceDone=true);})));
                         }
                         dialogue.StartDialogue(next);
                     })));
@@ -105,6 +105,14 @@ public sealed partial class DemoDirector
         }
     }
 
+    private void ShowImpContract(Action done)
+    {
+        var prompt=Node("Имп","Ну? Узнаёшь свою подпись?");
+        prompt.choices.Add(Choice("Посмотреть договор",()=>InspectDocument("contract_signature",()=>
+            Say("Вы",new[]{"Моя подпись… И составлено в двух экземплярах. Где второй?"},done))));
+        dialogue.StartDialogue(prompt);
+    }
+
     private string CurrentClientPaper => order==null || !flags.Contains(order.id+"_met") ? null :
         order.id=="letter" ? (flags.Contains("letter_daughter_complete")?"daughter_letter":null) :
         order.id=="duck" ? (flags.Contains("memory_duck_complete")?"duck_case":null) :
@@ -123,8 +131,7 @@ public sealed partial class DemoDirector
         float scale=RoomReadableUi.Scale;
         if(CurrentClientPaper!=null && RoomReadableUi.PaperButton(new Rect(20*scale,100*scale,245*scale,48*scale),
             "Посмотреть "+PaperName(CurrentClientPaper)))InspectDocument(CurrentClientPaper);
-        if(flags.Contains("new_goal")&&!flags.Contains("shift_finished")&&Step<Content.flow.Length&&Content.flow[Step]=="ending"&&
-            RoomReadableUi.PaperButton(new Rect(Screen.width-265*scale,20*scale,245*scale,48*scale),"Закончить смену"))flags.Add("shift_finished");
+
     }
 
     private void AddressMenu()
@@ -227,7 +234,7 @@ public sealed partial class DemoDirector
             if(!ReadingLampOn)uvReveal.Draw(sheet,PaperTexture(doc.uvPng),area);
             if(shining)
             {
-                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.18f:.42f,area);
+                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.35f:.55f,area);
             }
             if(shining&&!ReadingLampOn)
             foreach(var secret in doc.secrets??Array.Empty<DemoUvSecret>())
@@ -255,14 +262,8 @@ public sealed partial class DemoDirector
     private Texture2D beamTexture;
     private void DrawUvBeam(Vector2 at,float radius,float opacity,Rect viewport)
     {
-        if(beamTexture==null)
-        {
-            beamTexture=new Texture2D(96,96,TextureFormat.RGBA32,false);beamTexture.wrapMode=TextureWrapMode.Clamp;
-            var pixels=new Color32[96*96];
-            for(int y=0;y<96;y++)for(int x=0;x<96;x++)
-            {float r=new Vector2(x-47.5f,y-47.5f).magnitude/48;pixels[y*96+x]=new Color32(174,119,245,(byte)(255*(1-Mathf.SmoothStep(0,1,r))));}
-            beamTexture.SetPixels32(pixels);beamTexture.Apply();
-        }
+        if(beamTexture==null)beamTexture=Resources.Load<Texture2D>("Demo/UI/uv-cursor");
+        if(beamTexture==null)return;
         var previous=GUI.color;GUI.color=new Color(1,1,1,opacity);
         PaperCanvas.DrawGui(new Rect(at.x-radius,at.y-radius,2*radius,2*radius),beamTexture,viewport);GUI.color=previous;
     }
@@ -278,7 +279,8 @@ public sealed partial class DemoDirector
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
             PaperCanvas.Draw(FitImage(icon,texture.width/(float)texture.height),texture,icon,boardMaterial);
         }
-        if(GUI.Button(icon,GUIContent.none,GUIStyle.none))flashlightOn=!flashlightOn;
+        if(GUI.Button(icon,GUIContent.none,GUIStyle.none))
+        {flashlightOn=!flashlightOn;if(flashlightOn&&boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomAudio/UvIgnite"),.4f);}
         GUI.Label(new Rect(icon.x-10,icon.yMax+8*scale,icon.width+20,65*scale),flashlightOn?"УФ включён":"УФ-фонарик",ReaderCaption(17*scale));
         string hint=!string.IsNullOrEmpty(doc.uvPng)&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":
             !flashlightOn&&!string.IsNullOrEmpty(doc.uvPng)?"Включите фонарик и исследуйте бумагу":"";
@@ -300,8 +302,7 @@ public sealed partial class DemoDirector
             var hit=new Rect(point.x-24*sx,point.y-52*sy,48*sx,70*sy);
             if(i==SelectedLanternPlace)
             {
-                Color old=GUI.color;GUI.color=new Color(.65f,.15f,.18f,.85f);
-                GUI.DrawTexture(new Rect(hit.center.x-22*sx,hit.yMax+3,44*sx,3),Texture2D.whiteTexture);GUI.color=old;
+                RoomReadableUi.HintLight(new Rect(point.x-58*sx,point.y-25*sy-58*sx,116*sx,116*sx));
             }
             if(order?.id=="lantern"&&flags.Contains("lantern_met")&&GUI.Button(hit,GUIContent.none,GUIStyle.none))
             {

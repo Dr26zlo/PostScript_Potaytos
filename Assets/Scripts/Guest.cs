@@ -28,6 +28,7 @@ public sealed class Guest : MonoBehaviour, ITypewriterSheetRecipient
     private GuestDoor guestDoor;
     private bool doorOpen;
 
+    public bool IsFlying {get;set;}
     public System.Action DemoInteraction;
     public System.Func<string, bool> DemoSubmission;
     public bool RequiresLineBreak { get; private set; }
@@ -77,6 +78,7 @@ public sealed class Guest : MonoBehaviour, ITypewriterSheetRecipient
     {
         if (guestDoor == null) return standingPosition + (Vector3)departureOffset;
         Vector3 threshold = guestDoor.Threshold;
+        if(IsFlying)return new Vector3(guestDoor.Centre.x,guestDoor.Centre.y-(portrait.bounds.center.y-standingPosition.y)*guestDoor.GuestScale,standingPosition.z);
         float feetOffset = portrait.bounds.min.y - standingPosition.y;
         return new Vector3(threshold.x, threshold.y - feetOffset * guestDoor.GuestScale, standingPosition.z);
     }
@@ -100,12 +102,13 @@ public sealed class Guest : MonoBehaviour, ITypewriterSheetRecipient
         SetDoorOpen(true);
         Color portraitColor = interaction.normalColor;
         float duration = Mathf.Max(0.1f, departureDuration);
+        if(IsFlying)GetComponent<StoryPortrait>()?.PlayArrivalBuzz(duration);
 
         for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
         {
             float progress = elapsed / duration;
             float walk = Mathf.SmoothStep(0f, 1f, progress);
-            float bob = Mathf.Sin(progress * Mathf.PI * 9f) * 0.13f * (1f - progress);
+            float bob = Mathf.Sin(progress * Mathf.PI * (IsFlying?2f:9f)) * (IsFlying?.055f:.13f) * (1f - progress);
             transform.position = Vector3.Lerp(entrance, destination, walk) + Vector3.up * bob;
             transform.localScale = Vector3.Lerp(entranceScale, standingScale, walk);
             Color color = portraitColor;
@@ -235,7 +238,7 @@ public sealed class Guest : MonoBehaviour, ITypewriterSheetRecipient
         for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
         {
             float progress = elapsed / duration;
-            float bob = Mathf.Sin(progress * Mathf.PI * 9f) * 0.13f * (1f - progress);
+            float bob = Mathf.Sin(progress * Mathf.PI * (IsFlying?2f:9f)) * (IsFlying?.055f:.13f) * (1f - progress);
             float walk = Mathf.SmoothStep(0f, 1f, progress);
             transform.position = Vector3.Lerp(origin, exit, walk) + Vector3.up * bob;
             transform.localScale = Vector3.Lerp(standingScale, exitScale, walk);

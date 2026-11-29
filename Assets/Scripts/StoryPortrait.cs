@@ -1,10 +1,11 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 // Decorative layers follow the guest's entrance/departure opacity without changing its hitbox.
 public sealed class StoryPortrait : MonoBehaviour
 {
-    private struct Layer {public SpriteRenderer sprite;public Vector3 rest;public float angle,phase;public bool wing;}
+    private struct Layer {public SpriteRenderer sprite;public Vector3 rest;public float angle,phase;public bool wing;public Transform hinge;public float side;}
     private readonly List<Layer> layers=new List<Layer>();
     private SpriteRenderer body;
     private string actor;
@@ -20,9 +21,9 @@ public sealed class StoryPortrait : MonoBehaviour
         if(id=="conductor")
         {
             Add("wing_left",new Vector2(-w*.42f,h*.16f),h*.52f,-12,0,true,-1);
-            Add("wing_right",new Vector2(w*.42f,h*.16f),h*.52f,12,.2f,true,-1);
-            Add("wing_left",new Vector2(-w*.36f,-h*.12f),h*.39f,26,1,true,-2);
-            Add("wing_right",new Vector2(w*.36f,-h*.12f),h*.39f,-26,1.2f,true,-2);
+            Add("wing_right",new Vector2(w*.42f,h*.16f),h*.52f,12,0,true,-1);
+            Add("wing_left",new Vector2(-w*.36f,-h*.12f),h*.39f,26,.65f,true,-2);
+            Add("wing_right",new Vector2(w*.36f,-h*.12f),h*.39f,-26,.65f,true,-2);
         }
         if(id=="doors")Add("keeper_keys",new Vector2(w*.29f,h*.16f),h*.22f,0,0,false,1);
         if(id=="duck")
@@ -54,9 +55,33 @@ public sealed class StoryPortrait : MonoBehaviour
         go.transform.localScale=Vector3.one*(height/sprite.bounds.size.y);go.transform.localRotation=Quaternion.Euler(0,0,angle);
         var renderer=go.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=body.sharedMaterial;
         renderer.sortingLayerID=body.sortingLayerID;renderer.sortingOrder=body.sortingOrder+order;
-        layers.Add(new Layer{sprite=renderer,rest=position,angle=angle,phase=phase,wing=wing});
+        Transform hinge=null;float side=Mathf.Sign(position.x);
+        if(wing)
+        {
+            hinge=new GameObject("Плечевой шарнир "+name).transform;hinge.SetParent(decoration,false);
+            hinge.localPosition=new Vector3(side*body.sprite.bounds.size.x*.16f,position.y,0);
+            go.transform.SetParent(hinge,true);
+        }
+        layers.Add(new Layer{sprite=renderer,rest=go.transform.localPosition,angle=angle,phase=phase,wing=wing,hinge=hinge,side=side});
         return renderer;
     }
+    public void PlayArrivalBuzz(float duration)
+    {
+        if(actor=="conductor")StartCoroutine(ArrivalBuzz(duration));
+    }
+    private IEnumerator ArrivalBuzz(float duration)
+    {
+        var audio=gameObject.AddComponent<AudioSource>();audio.playOnAwake=false;audio.loop=true;
+        audio.clip=Resources.Load<AudioClip>("RoomAudio/ConductorBuzz");audio.volume=0;
+        if(audio.clip!=null)audio.Play();
+        for(float elapsed=0;elapsed<duration;elapsed+=Time.deltaTime)
+        {
+            audio.volume=.26f*Mathf.Clamp01(elapsed/.16f)*Mathf.Clamp01((duration-elapsed)/.3f);
+            yield return null;
+        }
+        audio.Stop();Destroy(audio);
+    }
+
     private void LateUpdate()
     {
         if(body==null||decoration==null)return;
@@ -72,9 +97,19 @@ public sealed class StoryPortrait : MonoBehaviour
         foreach(var layer in layers)
         {
             layer.sprite.enabled=body.enabled;layer.sprite.color=body.color;
-            float wave=Mathf.Sin(time*(layer.wing?6.5f:1.6f)+layer.phase);
-            layer.sprite.transform.localPosition=layer.rest+Vector3.up*(wave*body.sprite.bounds.size.y*(layer.wing?.003f:.009f));
-            layer.sprite.transform.localRotation=Quaternion.Euler(0,0,layer.angle+wave*(layer.wing?8f:2f));
+            float phase=time*9.5f+layer.phase;
+            float stroke=Mathf.Sin(phase)+.22f*Mathf.Sin(2*phase);
+            if(layer.wing)
+            {
+                layer.hinge.localRotation=Quaternion.Euler(0,0,layer.side*stroke*23f);
+                layer.hinge.localScale=new Vector3(.70f+.30f*Mathf.Cos(phase-.5f)*Mathf.Cos(phase-.5f),1,1);
+            }
+            else
+            {
+                float wave=Mathf.Sin(time*1.6f+layer.phase);
+                layer.sprite.transform.localPosition=layer.rest+Vector3.up*(wave*body.sprite.bounds.size.y*.009f);
+                layer.sprite.transform.localRotation=Quaternion.Euler(0,0,layer.angle+wave*2f);
+            }
         }
     }
     private void OnDestroy()

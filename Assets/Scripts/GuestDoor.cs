@@ -104,6 +104,7 @@ public sealed class GuestDoor : MonoBehaviour
     }
 
     internal float GuestScale => guestScale;
+    internal Vector3 Centre => closedDoor!=null?closedDoor.GetComponentInChildren<SpriteRenderer>(true).bounds.center:Threshold;
     internal Vector3 Threshold => threshold != null ? threshold.position : transform.position;
 
     internal void SetOpen(bool open)

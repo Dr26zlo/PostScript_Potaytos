@@ -18,9 +18,9 @@ public static class ImpUiQa
     static DemoDirector d;static DialogueRunner dialogue;static Guest guest;
     static TypewriterStation machine;static TypewriterZoomArea zoom;static TaskCycle cycle;static Transform imp;
     static Vector3 machineRest,shakeStart;static ImpDisturbance effect;
-    static float maximumSwing,maximumPropShift;static int flickers;static bool? lastLight;
+    static bool sawContract;static float maximumSwing,maximumPropShift;static int flickers;static bool? lastLight;
     static readonly List<string> report=new List<string>();
-    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-imp-ui");
+    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-polish-nov29");
     static ImpUiQa(){EditorApplication.update+=Tick;Application.logMessageReceived+=(m,t,type)=>{if(type==LogType.Error||type==LogType.Exception)fatal=m+"\n"+t;};}
     public static void Run()
     {
@@ -44,7 +44,7 @@ public static class ImpUiQa
         try
         {
             if(fatal!=null)throw new Exception(fatal);if(start==0)start=EditorApplication.timeSinceStartup;
-            if(EditorApplication.timeSinceStartup-start>110)throw new Exception("Timed out phase "+phase);
+            if(EditorApplication.timeSinceStartup-start>180)throw new Exception("Timed out phase "+phase);
             d=DemoDirector.Instance;if(d==null||Time.frameCount<25||EditorApplication.timeSinceStartup<until)return;
             dialogue=Object.FindObjectOfType<DialogueRunner>();machine=Object.FindObjectOfType<TypewriterStation>();cycle=Object.FindObjectOfType<TaskCycle>();imp=(Transform)Get(d,"imp");
             if(effect!=null&&effect.IsPlaying)
@@ -68,6 +68,9 @@ public static class ImpUiQa
         {
             case 0:
                 Check(d.ConfigurationError==null,"Campaign validates");
+                Check(!d.HasMap,"Map is unavailable before the lantern keeper gives it");
+                Check(Resources.Load<AudioClip>("PhoneAudio/ImpStatic").length<3.05f,"Supplied phone noise is cut before the keypad tones");
+                Check(Resources.Load<AudioClip>("RoomAudio/Thunder")!=null&&Resources.Load<AudioClip>("RoomAudio/UvIgnite")!=null,"User thunder and ignition clips import");
                 Check(GameUiArt.Load("start").width==2172,"Production UI keeps original full resolution");
                 Check(Resources.Load<AudioClip>("RoomStations/OpenStation")!=null,"Supplied station-opening sound imported");
                 Check(Resources.Load<AudioClip>("PhoneAudio/ImpStatic")!=null,"Pure noise clip imported");
@@ -92,6 +95,9 @@ public static class ImpUiQa
                 guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="lantern"));Flag("lantern_met");
                 guest.Interact();
                 var node=(DialogueObject)Get(dialogue,"currentNode");Check(node.choices.All(x=>x.choiceText!="Вернуться к комнате"),"Client menu has no return-to-room choice");
+                Flag("lantern_map");Set(d,"deliveringMap",true);Check(!d.HasMap,"Map remains hidden during the handover sentence");
+                Call(d,"OnStoryNodeShown",d.Node("Фонарщик",d.Content.orders.First(o=>o.id=="lantern").intro[1]));
+                Check(d.HasMap,"Map unlocks after the handover sentence");
                 Clear();d.GetComponent<CameraMovement>().ResetZoom();guest.SetExpectedText("Пропал колокольчик\nПервый фонарь к мосту\nЗнак четырнадцать",true);machine.TakeOrder(guest);
                 zoom=Object.FindObjectOfType<TypewriterZoomArea>();zoom.EnterTypewriterMode();until=EditorApplication.timeSinceStartup+1.2;return;
             case 4:
@@ -123,6 +129,11 @@ public static class ImpUiQa
             case 13:
                 if(!(bool)Get(d,"sequenceDone"))
                 {
+                    if(d.Mode=="document")
+                    {
+                        Check((string)Get(d,"inspected")=="contract_signature","First Imp offers the board contract bearing the signature");
+                        sawContract=true;Shot("07b-signature-contract");d.CloseJournal();phase--;return;
+                    }
                     if(dialogue.IsDialogueActive)
                     {
                         if((bool)Get(dialogue,"revealing"))dialogue.OnScreenClicked();
@@ -130,7 +141,7 @@ public static class ImpUiQa
                     }
                     phase--;return;
                 }
-                return;
+                Check(sawContract,"First encounter cannot skip the signature contract");return;
             case 14:
                 effect=d.GetComponent<ImpDisturbance>();if(effect==null||!effect.IsPlaying){phase--;return;}
                 shakeStart=Camera.main.transform.position;until=EditorApplication.timeSinceStartup+1;return;
@@ -147,6 +158,47 @@ public static class ImpUiQa
                 Check(Quaternion.Angle(Camera.main.transform.rotation,Quaternion.identity)<.01f,"Camera shake rotation fully restored");
                 Check(maximumSwing>6&&flickers>=6&&maximumPropShift>.01f,"Lamp visibly swings and flickers while props shake");Shot("10-after-imp");return;
             case 18:
+                Call(Object.FindObjectOfType<RoomLamp>(),"Toggle");until=EditorApplication.timeSinceStartup+.04;return;
+            case 19:
+                Check((bool)Get(Object.FindObjectOfType<RoomLamp>(),"retrying"),"Broken lamp attempts to relight");until=EditorApplication.timeSinceStartup+1.6;return;
+            case 20:
+                Check(!Object.FindObjectOfType<RoomLamp>().IsOn&&!(bool)Get(Object.FindObjectOfType<RoomLamp>(),"retrying"),"Broken lamp flickers and ends switched off");
+                d.GetComponent<RoomStorm>().Strike();Check(((UnityEngine.Rendering.Universal.Light2D)Get(d.GetComponent<RoomStorm>(),"lightning")).intensity>3,"Thunder starts with a bright window flash");
+                Shot("11-lightning");until=EditorApplication.timeSinceStartup+.8;return;
+            case 21:
+                Check(((UnityEngine.Rendering.Universal.Light2D)Get(d.GetComponent<RoomStorm>(),"lightning")).intensity==0,"Lightning returns to normal window illumination");
+                guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="conductor"));
+                Call(guest,"PrepareArrival",null,cycle.Door);guest.gameObject.SetActive(true);until=EditorApplication.timeSinceStartup+.2;return;
+            case 22:
+                if(!cycle.Door.IsWaiting){phase--;return;}
+                Check(guest.IsFlying,"Conductor uses flight entrance");cycle.Door.OpenForWaitingGuest();until=EditorApplication.timeSinceStartup+.12;return;
+            case 23:
+                var r=guest.GetComponent<SpriteRenderer>();
+                var centre=(Vector3)cycle.Door.GetType().GetProperty("Centre",Private).GetValue(cycle.Door);
+                Check(Mathf.Abs(r.bounds.center.y-centre.y)<1,"Conductor enters through the centre of the door");
+                Check(guest.GetComponentsInChildren<Transform>().Count(t=>t.name.StartsWith("Плечевой шарнир"))==4,"Four animated wings have shoulder pivots");Shot("12-flying-conductor");until=EditorApplication.timeSinceStartup+1.5;return;
+            case 24:
+                guest.Interact();until=EditorApplication.timeSinceStartup+1.8;return;
+            case 25:
+                Shot("13-new-dialogue-ui");return;
+            case 26:
+                Clear();Object.DestroyImmediate(guest.gameObject);Set(d,"guest",null);Set(d,"order",null);Mode("room");
+                d.StartCoroutine((IEnumerator)Call(d,"NewImpScene",true));return;
+            case 27:
+                if(!cycle.Door.IsWaiting){phase--;return;}cycle.Door.OpenForWaitingGuest();return;
+            case 28:
+                if(d.Mode=="document")
+                {
+                    Check((string)Get(d,"inspected")=="contract_end","Second Imp opens the term-ending clause after the conversation");Shot("14-final-contract");d.CloseJournal();return;
+                }
+                if(dialogue.IsDialogueActive){if((bool)Get(dialogue,"revealing"))dialogue.OnScreenClicked();else dialogue.OnScreenClicked();}
+                phase--;return;
+            case 29:
+                if(imp.gameObject.activeSelf){phase--;return;}
+                d.StartCoroutine((IEnumerator)Call(d,"EndShift"));until=EditorApplication.timeSinceStartup+3;return;
+            case 30:
+                Check(d.Mode=="ending"&&(float)Get(d,"finalFade")==1,"Demo fades to black automatically without an end-shift button");Shot("15-finale");return;
+            case 31:
                 File.WriteAllText(Path.Combine(Output,"report.txt"),"PASS\n"+string.Join("\n",report));SessionState.SetBool("ImpUiQa",false);EditorApplication.Exit(0);return;
         }
     }

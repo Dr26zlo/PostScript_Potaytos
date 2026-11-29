@@ -56,11 +56,23 @@ public sealed class ImpDisturbance : MonoBehaviour
         black.color=Color.black;
         lamp.BreakForStory(true);if(imp!=null)imp.gameObject.SetActive(false);
         RestoreTransforms();
-        yield return new WaitForSeconds(.8f);
-        const float fadeDuration=1.5f;
-        for(float elapsed=0;elapsed<fadeDuration;elapsed+=Time.deltaTime)
-        {black.color=new Color(0,0,0,1-Mathf.SmoothStep(0,1,elapsed/fadeDuration));yield return null;}
-        black.color=Color.clear;Destroy(overlay);overlay=null;active=false;movement.enabled=true;movement.ResetZoom();
+        yield return new WaitForSeconds(2.4f);
+        movement.enabled=true;movement.ResetZoom();movement.BeginWakeBlur();
+        var lower=Object.Instantiate(black,black.transform.parent);lower.name="Нижнее веко";
+        var topRect=black.rectTransform;var bottomRect=lower.rectTransform;
+        topRect.anchorMin=new Vector2(0,.5f);topRect.anchorMax=Vector2.one;
+        bottomRect.anchorMin=Vector2.zero;bottomRect.anchorMax=new Vector2(1,.5f);
+        const float fadeDuration=1.3f;
+        for(float elapsed=0;elapsed<fadeDuration;elapsed+=Time.unscaledDeltaTime)
+        {
+            float opening=Mathf.SmoothStep(0,1,elapsed/fadeDuration);
+            topRect.anchorMin=new Vector2(0,.5f+.5f*opening);
+            bottomRect.anchorMax=new Vector2(1,.5f-.5f*opening);
+            topRect.offsetMin=topRect.offsetMax=bottomRect.offsetMin=bottomRect.offsetMax=Vector2.zero;
+            yield return null;
+        }
+        Destroy(overlay);overlay=null;active=false;
+
     }
     private void RestoreTransforms()
     {

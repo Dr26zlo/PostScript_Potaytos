@@ -78,10 +78,10 @@ public sealed class RoomPhoneCall : MonoBehaviour
     }
     private IEnumerator PlayNoise()
     {
-        audioSource.clip=Resources.Load<AudioClip>("PhoneAudio/ImpStatic");audioSource.loop=true;
+        audioSource.clip=Resources.Load<AudioClip>("PhoneAudio/ImpStatic");audioSource.loop=false;
         float previousVolume=audioSource.volume;audioSource.volume=.32f;
         if(audioSource.clip!=null)audioSource.Play();
-        yield return new WaitForSeconds(noiseDuration);
+        yield return new WaitForSeconds(audioSource.clip!=null?audioSource.clip.length:noiseDuration);
         audioSource.volume=previousVolume;audioSource.loop=false;Finish();
     }
     private void Update()

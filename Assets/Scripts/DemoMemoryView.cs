@@ -130,9 +130,6 @@ public sealed class DemoMemoryView : MonoBehaviour
   if(puzzle.mode=="memory")Picture("Последний слой — графитовый контур",container,Surface,Resources.Load<Sprite>("Demo/Memory/graphite-rim"),Color.white);
   Label("Название",container,new Rect(240,12,800,45),puzzle.title,24,Color.white);
   status=Label("Подсказка",container,new Rect(160,655,960,55),puzzle.hint,22,Color.white);
-  var back=Picture("Назад",ui.transform,new Rect(18,0,78,100),Resources.Load<Sprite>("Demo/UI/back-bookmark"),Color.white,true);
-  back.preserveAspect=true;
-  var backButton=back.gameObject.AddComponent<Button>();backButton.onClick.AddListener(Close);
   SyncVisuals(true);
  }
  private void AddVisual(int index,bool junk,Sprite sprite)
@@ -144,7 +141,7 @@ public sealed class DemoMemoryView : MonoBehaviour
   visuals.Add(new Visual{rect=image.rectTransform,image=image,shadow=shadow,junk=junk,index=index});
  }
  private Rect ItemRect(Visual v)=>v.junk?state.junk[v.index].rect:state.pieces[v.index].rect;
- private void Update(){if(IsOpen)SyncVisuals(false);}
+ private void Update(){if(IsOpen){SyncVisuals(false);if(!RoomSettingsUI.IsOpen&&BookmarkNavigation.ConsumeClick())Close();}}
  private void SyncVisuals(bool immediate)
  {
   foreach(var v in visuals)
@@ -161,6 +158,7 @@ public sealed class DemoMemoryView : MonoBehaviour
  private Vector2 Pointer(PointerEventData e){RectTransformUtility.ScreenPointToLocalPointInRectangle(container,e.position,null,out Vector2 local);return new Vector2(local.x+640,360-local.y);}
  public void BeginDrag(int index,bool junk,PointerEventData e)
  {
+  if(drag<0&&!junk)DemoDirector.Instance?.PlayPaperSound();
   drag=index;junkDrag=junk;var area=junk?state.junk[index].rect:state.pieces[index].rect;offset=Pointer(e)-area.position;
   foreach(var visual in visuals)if(junk?visual.junk&&visual.index==index:!visual.junk&&state.pieces[visual.index].group==state.pieces[index].group){visual.shadow.transform.SetAsLastSibling();visual.rect.SetAsLastSibling();}
  }

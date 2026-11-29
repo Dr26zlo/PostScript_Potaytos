@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class CollectedShelfView : MonoBehaviour
 {
@@ -9,12 +10,30 @@ public sealed class CollectedShelfView : MonoBehaviour
     private Action closed;private Action<DemoReward> inspect;
     private DemoReward selected;
     private Material artwork;
+    private GameObject closeupRoot;private RectTransform closeupRect;
     public bool IsOpen{get;private set;}
     public void Open(IEnumerable<DemoReward> collected,Action onClose,Action<DemoReward> onInspect)
     {rewards.Clear();rewards.AddRange(collected);closed=onClose;inspect=onInspect;selected=null;IsOpen=true;}
-    public void Select(DemoReward reward)=>selected=reward;
-    public void ClearSelection()=>selected=null;
-    public void Close(){IsOpen=false;selected=null;var callback=closed;closed=null;callback?.Invoke();}
+    public void Select(DemoReward reward)
+    {
+        ClearSelection();selected=reward;
+        var texture=Resources.Load<Texture2D>("Demo/UI/ShelfCloseups/"+reward.Key);if(texture==null)return;
+        closeupRoot=new GameObject("Осмотр награды",typeof(Canvas));
+        var canvas=closeupRoot.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=2000;
+        var shade=new GameObject("Чёрные поля",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));shade.transform.SetParent(closeupRoot.transform,false);
+        var bounds=(RectTransform)shade.transform;bounds.anchorMin=Vector2.zero;bounds.anchorMax=Vector2.one;bounds.offsetMin=bounds.offsetMax=Vector2.zero;
+        shade.GetComponent<Image>().color=Color.black;shade.GetComponent<Image>().raycastTarget=false;
+        var picture=new GameObject("Полка с предметом",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage));picture.transform.SetParent(closeupRoot.transform,false);
+        closeupRect=(RectTransform)picture.transform;closeupRect.anchorMin=closeupRect.anchorMax=new Vector2(.5f,.5f);
+        var image=picture.GetComponent<RawImage>();image.texture=texture;image.raycastTarget=false;
+        if(artwork==null)artwork=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));image.material=artwork;
+    }
+    public void ClearSelection(){selected=null;if(closeupRoot!=null)Destroy(closeupRoot);closeupRoot=null;closeupRect=null;}
+    private void LateUpdate()
+    {
+        if(closeupRect!=null)closeupRect.sizeDelta=DemoDirector.FitImage(new Rect(0,0,Screen.width,Screen.height),1.5f).size;
+    }
+    public void Close(){IsOpen=false;ClearSelection();var callback=closed;closed=null;callback?.Invoke();}
     private static Rect SpriteSource(Sprite sprite,out float aspect)
     {
         var opaque=SpriteHit.OpaqueBounds(sprite);
@@ -57,6 +76,11 @@ public sealed class CollectedShelfView : MonoBehaviour
     private void OnGUI()
     {
         if(!IsOpen||RoomSettingsUI.IsOpen)return;
+        if(closeupRoot!=null)
+        {
+            if(RoomReadableUi.BackButton())DemoDirector.Instance.CloseShelfReward();
+            return;
+        }
         var background=Resources.Load<Texture2D>("Demo/UI/shelves-background");
         Rect frame=DemoDirector.FitImage(new Rect(0,0,Screen.width,Screen.height),background.width/(float)background.height);
         GUI.color=Color.black;GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
@@ -76,12 +100,14 @@ public sealed class CollectedShelfView : MonoBehaviour
         if(selected!=null)
         {
             GUI.color=new Color(0,0,0,.74f);GUI.DrawTexture(frame,Texture2D.whiteTexture);GUI.color=Color.white;
-            DrawReward(selected,new Rect(Screen.width*.30f,Screen.height*.13f,Screen.width*.40f,Screen.height*.57f));
+            var closeup=Resources.Load<Texture2D>("Demo/UI/ShelfCloseups/"+selected.Key);
+            if(closeup!=null)GameUiArt.DrawTexture(closeup,new Rect(0,0,Screen.width,Screen.height),true);
+            else DrawReward(selected,new Rect(Screen.width*.30f,Screen.height*.13f,Screen.width*.40f,Screen.height*.57f));
         }
         if(RoomReadableUi.BackButton())
         {
             if(selected!=null)DemoDirector.Instance.CloseShelfReward();else Close();
         }
     }
-    private void OnDestroy(){if(artwork!=null)Destroy(artwork);}
+    private void OnDestroy(){if(artwork!=null)Destroy(artwork);if(closeupRoot!=null)Destroy(closeupRoot);}
 }

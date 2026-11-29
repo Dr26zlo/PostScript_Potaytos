@@ -4,4 +4,4 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Source: high-quality MP3 preview. Edited into short excerpts, telephone band-pass and fades applied.
 Ring.wav: original synthesized ringtone.
 
-ImpStatic.wav: original generated pink-noise telephone static; no speech.
+ImpStatic.wav: supplied by user, шум телефона.mp3; retained 0–2.95 seconds, before the keypad tones starting at approximately 3.10 seconds; 150 ms end fade. Replaces synthesized static.

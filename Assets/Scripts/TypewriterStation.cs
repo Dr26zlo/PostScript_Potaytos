@@ -464,10 +464,13 @@ public sealed class TypewriterStation : MonoBehaviour
     {
         get
         {
-            float width=Mathf.Min(560*UiScale,Screen.width*.42f);
+            var measure=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*UiScale),FontStyle.Bold);
+            string requested=activeGuest!=null?activeGuest.RequestedText:"";
+            float longest=0;foreach(string line in requested.Split('\n'))longest=Mathf.Max(longest,measure.CalcSize(new GUIContent(line)).x);
+            float width=Mathf.Clamp(longest/.78f+24*UiScale,245*UiScale,Mathf.Min(520*UiScale,Screen.width*.42f));
             var textStyle=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*UiScale),FontStyle.Bold);textStyle.wordWrap=true;
-            float textHeight=textStyle.CalcHeight(new GUIContent(activeGuest!=null?activeGuest.RequestedText:""),width*.70f);
-            float height=Mathf.Max(132*UiScale,(textHeight+12*UiScale)/.50f);
+            float textHeight=textStyle.CalcHeight(new GUIContent(activeGuest!=null?activeGuest.RequestedText:""),width*.78f);
+            float height=Mathf.Max(100*UiScale,(textHeight+10*UiScale)/.57f);
             return new Rect(Mathf.Lerp(Screen.width,Screen.width-width-18*UiScale,Mathf.SmoothStep(0,1,noteProgress)),118*UiScale,width,height);
         }
     }
@@ -477,9 +480,9 @@ public sealed class TypewriterStation : MonoBehaviour
         Rect rect=NoteRect;
         if(!GameUiArt.Draw("sample",rect,false))DrawPaper(orderNote,rect);
         var header=RoomReadableUi.PaperLabel(Mathf.RoundToInt(16*UiScale),FontStyle.Bold);header.alignment=TextAnchor.MiddleLeft;
-        GUI.Label(new Rect(rect.x+rect.width*.15f,rect.y+rect.height*.08f,rect.width*.7f,25*UiScale),"Текст заказа",header);
+        GUI.Label(new Rect(rect.x+rect.width*.14f,rect.y+rect.height*.08f,rect.width*.78f,25*UiScale),"Текст заказа",header);
         var body=RoomReadableUi.PaperLabel(Mathf.RoundToInt(25*UiScale),FontStyle.Bold);body.wordWrap=true;body.alignment=TextAnchor.MiddleLeft;
-        GUI.Label(new Rect(rect.x+rect.width*.15f,rect.y+rect.height*.23f,rect.width*.70f,rect.height*.50f),activeGuest.RequestedText,body);
+        GUI.Label(new Rect(rect.x+rect.width*.14f,rect.y+rect.height*.30f,rect.width*.78f,rect.height*.57f),activeGuest.RequestedText,body);
     }
 
     private static void DrawPaper(Sprite sprite, Rect rect)
@@ -603,7 +606,7 @@ public sealed class TypewriterStation : MonoBehaviour
         {
             float width = Mathf.Min(420f * UiScale, Screen.width - 32f);
             var messageArea = new Rect((Screen.width - width) / 2f, 16f, width, 60f * UiScale);
-            DrawPaper(orderNote, messageArea);
+            GameUiArt.Draw("sample",messageArea,false);
             Color ink = orderNote != null ? PaperInk : GUI.skin.label.normal.textColor;
             var message = PaperLabel(ink, Mathf.RoundToInt(15 * UiScale), FontStyle.Bold);
             message.wordWrap = true;

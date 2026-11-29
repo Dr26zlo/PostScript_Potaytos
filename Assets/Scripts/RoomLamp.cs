@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -21,7 +22,7 @@ public sealed class RoomLamp : MonoBehaviour
     private AudioSource audioSource;
     private AudioClip switchOnSound, switchOffSound;
     private bool isOn;
-    private bool storyBroken,disturbing;
+    private bool storyBroken,disturbing,retrying;
     private Vector3 fixtureRest,fixturePivot,beamRest,shadeRest;
     private Quaternion fixtureRotation,beamRotation;
     private readonly List<Light2D> accentLights = new List<Light2D>();
@@ -269,7 +270,7 @@ public sealed class RoomLamp : MonoBehaviour
         }
         foreach (Light2D fill in moonFill)
             fill.intensity = Mathf.MoveTowards(fill.intensity, isOn ? .04f : .31f, Time.unscaledDeltaTime * 2f);
-        if(disturbing)return;
+        if(disturbing||retrying)return;
         if (DemoDirector.Instance != null && DemoDirector.Instance.Mode != "room") return;
         if (RoomSettingsUI.BlocksPointer) return;
         if (!Input.GetMouseButtonDown(0) || wallSwitch == null || cameraMovement.HasFocus) return;
@@ -287,7 +288,7 @@ public sealed class RoomLamp : MonoBehaviour
 
     private void Toggle()
     {
-        if(storyBroken)return;
+        if(storyBroken){if(!retrying)StartCoroutine(RetryBrokenLamp());return;}
         isOn = !isOn;
         ApplyState();
         AudioClip switchSound = isOn ? switchOnSound : switchOffSound;
@@ -296,6 +297,20 @@ public sealed class RoomLamp : MonoBehaviour
             audioSource.pitch = 1f;
             audioSource.PlayOneShot(switchSound, 0.78f);
         }
+    }
+
+    private IEnumerator RetryBrokenLamp()
+    {
+        retrying=true;
+        if(switchOnSound!=null)audioSource.PlayOneShot(switchOnSound,.5f);
+        isOn=true;ApplyState();yield return new WaitForSeconds(.12f);
+        for(int i=0;i<12;i++)
+        {
+            isOn=!isOn;ApplyState();
+            yield return new WaitForSeconds(Random.Range(.025f,.095f));
+        }
+        isOn=false;ApplyState();retrying=false;
+        if(switchOffSound!=null)audioSource.PlayOneShot(switchOffSound,.35f);
     }
 
     private void ApplyState()

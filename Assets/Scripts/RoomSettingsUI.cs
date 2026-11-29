@@ -11,6 +11,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private GameObject modal;
     private RectTransform gearRect, shelfRect, mapRect;
     private Button mapButton,shelfButton;
+    private float mapArrival;
     private bool previousAudioPause;
     private float previousTimeScale;
     private bool ownsPause;
@@ -25,7 +26,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
             return IsOpen || instance.closedFrame == Time.frameCount ||
                 RectTransformUtility.RectangleContainsScreenPoint(instance.gearRect, Input.mousePosition) ||
                 RectTransformUtility.RectangleContainsScreenPoint(instance.shelfRect, Input.mousePosition) ||
-                RectTransformUtility.RectangleContainsScreenPoint(instance.mapRect, Input.mousePosition);
+                (instance.mapRect.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(instance.mapRect, Input.mousePosition)) || BookmarkNavigation.Hit;
         }
     }
 
@@ -73,6 +74,8 @@ public sealed class RoomSettingsUI : MonoBehaviour
         mapRect.anchorMin=mapRect.anchorMax=Vector2.one;
         mapRect.anchoredPosition=new Vector2(-290,-70);
         mapButton.onClick.AddListener(()=>DemoDirector.Instance?.OpenMap());
+        mapRect.gameObject.SetActive(false);
+        gameObject.AddComponent<BookmarkNavigation>();
         BuildModal();
     }
 
@@ -160,9 +163,6 @@ public sealed class RoomSettingsUI : MonoBehaviour
         Picture("Надпись выйти", quit.transform, "quit-label", Vector2.zero, new Vector2(146, 48));
         CenterLabel(quit.transform);
         quit.onClick.AddListener(Quit);
-        var back=ImageButton("Назад из настроек",modal.transform,"button",new Vector2(57,50),new Vector2(78,100));
-        var backImage=back.GetComponent<Image>();backImage.sprite=Resources.Load<Sprite>("Demo/UI/back-bookmark");backImage.preserveAspect=true;
-        back.onClick.AddListener(Close);
         modal.SetActive(false);
     }
 
@@ -214,9 +214,16 @@ public sealed class RoomSettingsUI : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
-        bool canBrowse=DemoDirector.Instance!=null&&DemoDirector.Instance.CanOpenMap;
-        if(mapButton!=null)mapButton.interactable=canBrowse;
+        if (IsOpen && (Input.GetKeyDown(KeyCode.Escape)||BookmarkNavigation.ConsumeClick())) Close();
+        var director=DemoDirector.Instance;
+        bool toolbar=director!=null&&director.Mode!="welcome"&&director.Mode!="awakening"&&!director.Mode.StartsWith("ending")&&director.Mode!="imp_event";
+        gearRect.gameObject.SetActive(toolbar);shelfRect.gameObject.SetActive(toolbar);
+        bool hasMap=toolbar&&director.HasMap;
+        mapRect.gameObject.SetActive(hasMap);
+        mapArrival=Mathf.MoveTowards(mapArrival,hasMap?1:0,Time.unscaledDeltaTime/0.5f);
+        mapRect.anchoredPosition=new Vector2(-290,Mathf.Lerp(90,-70,Mathf.SmoothStep(0,1,mapArrival)));
+        bool canBrowse=director!=null&&director.CanOpenMap;
+        if(mapButton!=null)mapButton.interactable=canBrowse&&mapArrival>=1;
         if(shelfButton!=null)shelfButton.interactable=canBrowse;
     }
 

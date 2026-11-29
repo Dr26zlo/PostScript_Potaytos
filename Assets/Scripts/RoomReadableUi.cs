@@ -23,24 +23,24 @@ public static class RoomReadableUi
             state.textColor = color;
     }
 
-    public static Rect BackRect => new Rect(18*Scale, 0, 78*Scale, 100*Scale);
+    public static Rect BackRect => BookmarkNavigation.Area;
     public static bool BackButton()
     {
-        var sprite = Resources.Load<Sprite>("Demo/UI/back-bookmark");
-        if(sprite!=null)GameUiArt.DrawTexture(sprite.texture,BackRect,true);
-        return GUI.Button(BackRect,GUIContent.none,GUIStyle.none);
+        return BookmarkNavigation.ConsumeClick();
+    }
+
+    private static Texture2D hintDisc;
+    public static void HintLight(Rect rect)
+    {
+        if(hintDisc==null)hintDisc=Resources.Load<Texture2D>("Demo/UI/map-light");
+        if(hintDisc==null)return;
+        var old=GUI.color;GUI.color=new Color(1,1,1,.08f+.75f*Mathf.Pow(HintAlpha,2));GUI.DrawTexture(rect,hintDisc);GUI.color=old;
     }
 
     public static bool PaperButton(Rect rect, string text, float fontScale = -1f)
     {
         if(text=="К разговору"||text=="К архиву"||text=="К доске"||text=="Назад в комнату")return BackButton();
-        var previous = GUI.color;
-        GUI.color = rect.Contains(Event.current.mousePosition) ? new Color(.9f,.83f,.68f) : Color.white;
-        if(buttonPaper!=null)DrawPaper(buttonPaper,rect);
-        else {GUI.color=new Color(.9f,.83f,.68f);GUI.DrawTexture(rect,Texture2D.whiteTexture);}
-        GUI.color=previous;
-        var style=PaperLabel(Mathf.RoundToInt(18*(fontScale < 0 ? Scale : fontScale)));style.alignment=TextAnchor.MiddleCenter;style.wordWrap=true;
-        return GUI.Button(rect,text,style);
+        return GameUiArt.LabelButton("empty_button",rect,text);
     }
 
     public static void DrawPaper(Sprite sprite, Rect rect)
@@ -64,6 +64,10 @@ public static class RoomReadableUi
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = .8f;
+        var dialogueCanvas=runner.GetComponent<Canvas>();
+        if(dialogueCanvas==null)dialogueCanvas=runner.gameObject.AddComponent<Canvas>();
+        dialogueCanvas.overrideSorting=true;dialogueCanvas.sortingOrder=5000;
+        if(runner.GetComponent<GraphicRaycaster>()==null)runner.gameObject.AddComponent<GraphicRaycaster>();
         RectTransform panel = runner.GetComponent<RectTransform>();
         panel.anchorMin = panel.anchorMax = new Vector2(.5f, 0);
         panel.pivot = new Vector2(.5f, 0);
@@ -113,7 +117,7 @@ public static class RoomReadableUi
     public static void FitContent(DialogueRunner runner)
     {
         RectTransform panel = runner.GetComponent<RectTransform>();
-        RectTransform canvas = runner.GetComponentInParent<Canvas>().GetComponent<RectTransform>();
+        RectTransform canvas = runner.GetComponentInParent<Canvas>().rootCanvas.GetComponent<RectTransform>();
         Canvas.ForceUpdateCanvases();
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Min(1120, canvas.rect.width - 64));
         if (runner.dialogueText != null) runner.dialogueText.resizeTextForBestFit = false;
@@ -177,7 +181,7 @@ public static class RoomReadableUi
         if (control != null && paper != null)
         {
             var reply=button.GetComponentInChildren<Text>();string asset=reply!=null&&reply.text.Length>48?"answer-wide":button.transform.GetSiblingIndex()%2==0?"answer-short-a":"answer-short-b";
-            var answer=Resources.Load<Sprite>("Demo/UI/"+asset);
+            var answer=Resources.Load<Sprite>("Demo/UI/Production/empty_button");
             if(answer!=null){paper.sprite=answer;paper.type=Image.Type.Sliced;paper.pixelsPerUnitMultiplier=answer.rect.height/72f;}
             paper.enabled = true;
             paper.color = Color.white;
@@ -199,7 +203,7 @@ public static class RoomReadableUi
             text.resizeTextMinSize = 21; text.resizeTextMaxSize = 23;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = Ink;
+            text.color = new Color(.94f,.88f,.72f);
             var shadow = text.GetComponent<Shadow>();
             if (shadow != null) shadow.enabled = false;
             text.raycastTarget = false;
