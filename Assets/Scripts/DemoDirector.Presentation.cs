@@ -24,14 +24,16 @@ public sealed partial class DemoDirector
             if(source.isPlaying&&source.loop)interruptedLoops.Add(new LoopState{source=source,volume=source==backgroundScore?.16f:source.volume,sample=source.timeSamples});
             source.Stop();
         }
+
     }
     public IEnumerator RestoreAudioAfterBlackout()
     {
         foreach(var loop in interruptedLoops)if(loop.source!=null&&loop.source.clip!=null)
         {loop.source.volume=0;loop.source.Play();loop.source.timeSamples=Mathf.Clamp(loop.sample,0,loop.source.clip.samples-1);}
-        for(float t=0;t<1;t+=Time.unscaledDeltaTime/1.3f)
+        for(float t=0;t<1;t+=Time.unscaledDeltaTime/6.5f)
         {
-            foreach(var loop in interruptedLoops)if(loop.source!=null)loop.source.volume=loop.volume*Mathf.SmoothStep(0,1,t);
+            float fade=Mathf.SmoothStep(0,1,t);
+            foreach(var loop in interruptedLoops)if(loop.source!=null)loop.source.volume=loop.volume*fade;
             yield return null;
         }
         foreach(var loop in interruptedLoops)if(loop.source!=null)loop.source.volume=loop.volume;

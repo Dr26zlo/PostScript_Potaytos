@@ -69,7 +69,7 @@ public class TypewriterKey : MonoBehaviour
 
         if (keySound != null)
         {
-            audioSource.PlayOneShot(keySound, volume);
+            audioSource.PlayOneShot(keySound, volume*.4f);
         }
 
         Vector3 targetPos = originalPosition + new Vector3(0, -pressDepth, 0);

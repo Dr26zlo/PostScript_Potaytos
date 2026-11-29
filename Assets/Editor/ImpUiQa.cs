@@ -20,7 +20,7 @@ public static class ImpUiQa
     static Vector3 machineRest,shakeStart;static ImpDisturbance effect;
     static bool sawContract;static float maximumSwing,maximumPropShift;static int flickers;static bool? lastLight;
     static readonly List<string> report=new List<string>();
-    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-gallery-atmosphere");
+    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-room-sound-polish");
     static ImpUiQa(){EditorApplication.update+=Tick;Application.logMessageReceived+=(m,t,type)=>{if(type==LogType.Error||type==LogType.Exception)fatal=m+"\n"+t;};}
     public static void Run()
     {
@@ -84,10 +84,14 @@ public static class ImpUiQa
                 Flag("lantern_place_0");
                 foreach(var visit in d.Content.orders.Where(o=>!string.IsNullOrEmpty(o.reward)))
                 {var item=(GameObject)Call(d,"FindReward",visit.reward);if(item!=null)item.SetActive(true);}
+                Check(((Texture2D)Get(Object.FindObjectOfType<GameCursor>(),"cursor")).width==32,"Cursor is reduced to 32 pixels");
+                Check(Object.FindObjectsOfType<DemoReward>().Any(r=>r.Key=="theatre_ticket")&&Object.FindObjectsOfType<DemoReward>().Any(r=>r.Key=="old_boot"),"Ticket and boot use the room inspection interaction");
+                Check(Object.FindObjectsOfType<DemoReward>().First(r=>r.Key=="theatre_ticket").Description.Length>20,"Room ticket has its own description");
                 d.OpenJournal();
                 Check(((AudioSource)Get(d,"boardPaperAudio")).isPlaying,"Opening board plays quiet assigned sound");d.CloseJournal();
                 d.OpenShelves();until=EditorApplication.timeSinceStartup+.6;return;
             case 2:
+                Shot("02a-new-room-reward-positions");
                 Check(d.Mode=="shelves"&&((IList)Get(d.GetComponent<CollectedShelfView>(),"rewards")).Count==5,"Shelf screen contains the five earned rewards");
                 Shot("02-gallery-first");phase=32;return;
             case 3:
@@ -155,9 +159,10 @@ public static class ImpUiQa
             case 16:
                 if(effect.BlackAlpha<.99f){phase--;return;}
                 Check(!imp.gameObject.activeSelf&&!Object.FindObjectOfType<RoomLamp>().IsOn,"Imp and lamp disappear during hard black frame");
-                Check(Object.FindObjectsOfType<AudioSource>().All(a=>!a.isPlaying),"All playing sounds cut abruptly at the black frame");Shot("09-black-frame");return;
+                Check(Object.FindObjectsOfType<AudioSource>().All(a=>!a.isPlaying),"Black frame cuts all scene audio and stays silent");Shot("09-black-frame");return;
             case 17:
                 if(effect.IsPlaying||d.Mode!="room"){phase--;return;}
+                Check(Mathf.Abs(((AudioSource)Get(d,"backgroundScore")).volume-.16f)<.001f,"Normal score level returns after the long audio fade");
                 Check(d.Flags.Contains("lamp_broken")&&!Object.FindObjectOfType<RoomLamp>().IsOn&&!imp.gameObject.activeSelf,"Fade returns to room with broken lamp and no Imp");
                 Check(Vector3.Distance(machineRest,machine.transform.localPosition)<.001f,"Props restored after shaking");
                 Check(((AudioSource)Get(d,"backgroundScore")).isPlaying&&!((bool)Get(d,"impTension")),"Normal background music returns after waking without Imp tension");

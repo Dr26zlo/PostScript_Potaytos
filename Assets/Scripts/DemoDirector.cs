@@ -63,7 +63,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   Instance=this; ReloadConfiguration();
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;InstallRoomKeepsakes();StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
 
  private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
@@ -217,7 +217,16 @@ public sealed partial class DemoDirector : MonoBehaviour
   string name=key=="glass_fish"?"Стеклянная рыба":key=="clock"?"Часы":null;
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name==name){DemoReward.Attach(t.gameObject,key);return t.gameObject;}
   var sprite=Resources.Load<Sprite>("Demo/Art/"+key);if(sprite==null)return null;
-  var obj=new GameObject(key);var r=obj.AddComponent<SpriteRenderer>();r.sprite=sprite;r.sortingLayerName="FG";r.sortingOrder=30;obj.transform.position=new Vector3(key=="paper_tram"?4:5,-3,0);obj.transform.localScale=Vector3.one*(.9f/sprite.bounds.size.y);obj.SetActive(false);DemoReward.Attach(obj,key);return obj;
+  var obj=new GameObject(key);var r=obj.AddComponent<SpriteRenderer>();r.sprite=sprite;r.sortingLayerName="FG";r.sortingOrder=30;Vector3 at=key=="paper_tram"?new Vector3(7.55f,.88f,0):key=="empty_frame"?new Vector3(5.35f,2.12f,0):new Vector3(-2.6f,-4.3f,0);
+  obj.transform.position=at;obj.transform.localScale=Vector3.one*((key=="sluice_token"?.48f:.85f)/sprite.bounds.size.y);obj.SetActive(false);DemoReward.Attach(obj,key);return obj;
+ }
+ private void InstallRoomKeepsakes()
+ {
+  foreach(var sprite in FindObjectsOfType<SpriteRenderer>())
+  {
+   if(sprite.name=="Театральный билет")DemoReward.Attach(sprite.gameObject,"theatre_ticket");
+   if(sprite.name=="Ботинок с травой")DemoReward.Attach(sprite.gameObject,"old_boot");
+  }
  }
  public void InteractGuest()
  {

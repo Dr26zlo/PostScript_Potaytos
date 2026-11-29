@@ -53,6 +53,8 @@ public sealed class DemoReward : MonoBehaviour
    case "paper_tram":reward.Title="Бумажный трамвай";reward.Description="Кондукторша сложила его из старого билета. Если подуть, тихо звенит.";break;
    case "clock":reward.Title="Часы Ключницы";reward.Description="У Ключницы они шли, только когда кто-то стучал. Здесь пока тикают.";break;
    case "sluice_token":reward.Title="Жетон Кряка";reward.Description="Кряк оставил его за имя, которое мы вернули его другу. Тяжёлая вещица для такого короткого слова.";break;
+   case "theatre_ticket":reward.Title="Театральный билет";reward.Description="Билет на двоих. Сгиб затёрт — будто я долго носил его с собой. А вспомнить спектакль не могу.";break;
+   case "old_boot":reward.Title="Ботинок с травой";reward.Description="Кто-то посадил сюда траву. Ботинок своё отходил, а корни всё ещё ищут дорогу.";break;
    default:reward.Title="Рамка для письма";reward.Description="За стеклом сухо, даже когда в комнате сырость. Для письма самое место.";break;
   }
   item.name=reward.Title;

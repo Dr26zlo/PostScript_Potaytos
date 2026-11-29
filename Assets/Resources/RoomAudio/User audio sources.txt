@@ -10,4 +10,4 @@ DialogueLetter.wav — original synthesized 27 ms muted paper/voice tick, create
 StormAmbience.mp3 — звуки молнии.mp3, original user file; continuous low-volume storm layer (13%).
 Thunder2.mp3 — 93d2a02da772b32.mp3; Thunder3.mp3 — raskaty_groma.mp3; original user recordings, alternate with Thunder.mp3 without immediate repeats; 42% source level, 83% during the Imp disturbance.
 UvExtinguish.mp3 — Затухание пламени — резкое.mp3; original user file, played when the UV lantern is switched off.
-At the Imp blackout all playing sources stop immediately; previously playing loops resume softly after the eyes reopen.
+At the Imp blackout all playing sources stop immediately; silence is retained (white noise was cancelled by the user). Previously playing loops resume over 6.5 seconds after the eyes reopen; music settles at 16%. Thunder at the start of shaking plays at full source volume.

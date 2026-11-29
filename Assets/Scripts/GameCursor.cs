@@ -7,7 +7,7 @@ public sealed class GameCursor : MonoBehaviour
     private void Awake()
     {
         var source=Resources.Load<Texture2D>("Demo/UI/game-cursor");if(source==null)return;
-        const int size=48;cursor=new Texture2D(size,size,TextureFormat.RGBA32,false);cursor.name="Курсор PostScriptum 48px";
+        const int size=32;cursor=new Texture2D(size,size,TextureFormat.RGBA32,false);cursor.name="Курсор PostScriptum 32px";
         var pixels=new Color[size*size];
         for(int y=0;y<size;y++)for(int x=0;x<size;x++)pixels[y*size+x]=source.GetPixelBilinear((x+.5f)/size,(y+.5f)/size);
         cursor.SetPixels(pixels);cursor.Apply(false,false);Apply();
