@@ -95,7 +95,7 @@ public sealed class CollectedShelfView : MonoBehaviour
             SpriteSource(reward.ShelfSprite,out float aspect);
             Rect fitted=DemoDirector.FitImage(area,aspect);fitted.y=area.yMax-fitted.height;
             DrawReward(reward,fitted);
-            if(selected==null&&GUI.Button(fitted,new GUIContent("",reward.Title),GUIStyle.none))inspect?.Invoke(reward);
+            if(selected==null&&UiClickAudio.Button(fitted,new GUIContent("",reward.Title),GUIStyle.none))inspect?.Invoke(reward);
         }
         if(selected!=null)
         {

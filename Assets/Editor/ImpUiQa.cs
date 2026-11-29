@@ -95,9 +95,10 @@ public static class ImpUiQa
                 guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="lantern"));Flag("lantern_met");
                 guest.Interact();
                 var node=(DialogueObject)Get(dialogue,"currentNode");Check(node.choices.All(x=>x.choiceText!="Вернуться к комнате"),"Client menu has no return-to-room choice");
-                Flag("lantern_map");Set(d,"deliveringMap",true);Check(!d.HasMap,"Map remains hidden during the handover sentence");
-                Call(d,"OnStoryNodeShown",d.Node("Фонарщик",d.Content.orders.First(o=>o.id=="lantern").intro[1]));
-                Check(d.HasMap,"Map unlocks after the handover sentence");
+                ((HashSet<string>)Get(d,"flags")).Remove("lantern_map");
+                Clear();Call(d,"AnswerQuestion",d.Content.orders.First(o=>o.id=="lantern").questions.First(q=>q.id=="lost"));
+                Check(!d.HasMap,"Map remains hidden during the handover sentence");
+                dialogue.OnScreenClicked();dialogue.OnScreenClicked();Check(d.HasMap,"Map unlocks after the handover sentence");
                 Clear();d.GetComponent<CameraMovement>().ResetZoom();guest.SetExpectedText("Пропал колокольчик\nПервый фонарь к мосту\nЗнак четырнадцать",true);machine.TakeOrder(guest);
                 zoom=Object.FindObjectOfType<TypewriterZoomArea>();zoom.EnterTypewriterMode();until=EditorApplication.timeSinceStartup+1.2;return;
             case 4:

@@ -118,7 +118,7 @@ public static class CampaignConfiguration
                 Reference(documents, option.document, path + ".options[" + j + "].document");
                 Reference(flags, option.requires, path + ".options[" + j + "].requires");
             }
-            foreach (var question in order.questions ?? Array.Empty<DemoQuestion>())
+            foreach (var question in FlattenQuestions(order.questions))
             {
                 Require(question != null, path + ".questions", "пустой вопрос");
                 Reference(documents, question.inspect, path + ".questions.inspect");
@@ -149,6 +149,16 @@ public static class CampaignConfiguration
         {
             Reference(documents, puzzle.onCompleteDocument, "puzzles.onCompleteDocument");
             Require(puzzle.rows != null, "puzzles[" + puzzle.id + "].rows", "отсутствуют строки");
+        }
+    }
+
+    private static IEnumerable<DemoQuestion> FlattenQuestions(DemoQuestion[] questions,int depth=0)
+    {
+        Require(depth<=8,"questions.followups","слишком глубокая ветка диалога");
+        foreach(var question in questions??Array.Empty<DemoQuestion>())
+        {
+            Require(question!=null,"questions","пустой вопрос");yield return question;
+            foreach(var followup in FlattenQuestions(question.followups,depth+1))yield return followup;
         }
     }
 

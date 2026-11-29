@@ -574,8 +574,8 @@ public sealed class TypewriterStation : MonoBehaviour
         style.wordWrap = true;
         GUI.Label(new Rect(card.x + 45*s, card.y + 35*s, card.width - 90*s, 85*s),
             "Есть опечатка или неверный перенос строки. Можно заменить лист и перепечатать или всё равно отдать его клиенту.", style);
-        if (GUI.Button(new Rect(card.x + 45*s, card.y + 135*s, 230*s, 44*s), "Заменить лист", style)) ResolveDeliveryWarning(false);
-        if (GUI.Button(new Rect(card.x + 300*s, card.y + 135*s, 230*s, 44*s), "Всё равно отдать", style)) ResolveDeliveryWarning(true);
+        if (UiClickAudio.Button(new Rect(card.x + 45*s, card.y + 135*s, 230*s, 44*s), "Заменить лист", style)) ResolveDeliveryWarning(false);
+        if (UiClickAudio.Button(new Rect(card.x + 300*s, card.y + 135*s, 230*s, 44*s), "Всё равно отдать", style)) ResolveDeliveryWarning(true);
         return true;
     }
 

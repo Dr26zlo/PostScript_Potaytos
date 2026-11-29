@@ -28,7 +28,7 @@ public sealed class BookmarkNavigation : MonoBehaviour
         var go=new GameObject("Назад",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image),typeof(Button));go.transform.SetParent(root.transform,false);
         bookmark=(RectTransform)go.transform;bookmark.anchorMin=bookmark.anchorMax=new Vector2(0,1);bookmark.pivot=new Vector2(0,1);
         var image=go.GetComponent<Image>();image.sprite=Resources.Load<Sprite>("Demo/UI/back-bookmark");image.preserveAspect=true;image.color=new Color(1,1,1,0);
-        button=go.GetComponent<Button>();button.onClick.AddListener(()=>clickedFrame=Time.frameCount);
+        button=go.GetComponent<Button>();UiClickAudio.Hook(button);button.onClick.AddListener(()=>clickedFrame=Time.frameCount);
     }
     private void LateUpdate()
     {

@@ -114,6 +114,7 @@ public sealed partial class DemoDirector
     }
 
     private string CurrentClientPaper => order==null || !flags.Contains(order.id+"_met") ? null :
+        order.id=="lantern" ? (HasMap?"lantern_map":null) :
         order.id=="letter" ? (flags.Contains("letter_daughter_complete")?"daughter_letter":null) :
         order.id=="duck" ? (flags.Contains("memory_duck_complete")?"duck_case":null) :
         order.id=="burial" ? (flags.Contains("drawing_boy_complete")?"boy_drawing":null) :
@@ -279,7 +280,7 @@ public sealed partial class DemoDirector
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
             PaperCanvas.Draw(FitImage(icon,texture.width/(float)texture.height),texture,icon,boardMaterial);
         }
-        if(GUI.Button(icon,GUIContent.none,GUIStyle.none))
+        if(UiClickAudio.Button(icon,GUIContent.none,GUIStyle.none))
         {flashlightOn=!flashlightOn;if(flashlightOn&&boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomAudio/UvIgnite"),.4f);}
         GUI.Label(new Rect(icon.x-10,icon.yMax+8*scale,icon.width+20,65*scale),flashlightOn?"УФ включён":"УФ-фонарик",ReaderCaption(17*scale));
         string hint=!string.IsNullOrEmpty(doc.uvPng)&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":
@@ -304,7 +305,7 @@ public sealed partial class DemoDirector
             {
                 RoomReadableUi.HintLight(new Rect(point.x-58*sx,point.y-25*sy-58*sx,116*sx,116*sx));
             }
-            if(order?.id=="lantern"&&flags.Contains("lantern_met")&&GUI.Button(hit,GUIContent.none,GUIStyle.none))
+            if(order?.id=="lantern"&&flags.Contains("lantern_met")&&UiClickAudio.Button(hit,GUIContent.none,GUIStyle.none))
             {
                 for(int j=0;j<MapLamps.Length;j++)flags.Remove("lantern_place_"+j);
                 flags.Add("lantern_place_"+i);flags.Add("lantern_place_selected");Save();

@@ -6,7 +6,7 @@ using System;
 [Serializable] public class DemoDocument { public string id,title,text,png,storage,moon,moonBack,footer,uvPng,backPng,backUvPng; public float[] inkRect,uvRect,backUvRect; public bool error,renderText; public DemoUvSecret[] secrets; }
 [Serializable] public class DemoOrder { public string id,speaker,npc,reward,verification,verifyHint,resultPaper; public string[] intro,papers; public DemoBranch[] branches; public DemoQuestion[] questions; public DemoOption[] options; public DemoCalls calls; }
 [Serializable] public class DemoBranch { public string label,answer; public string[] options; public DemoQuestion[] followups; }
-[Serializable] public class DemoQuestion { public string id,label,answer,inspect,document,action,requires,navigation; }
+[Serializable] public class DemoQuestion { public string id,label,answer,inspect,document,action,requires,navigation; public DemoQuestion[] followups; }
 [Serializable] public class DemoOption { public string id,label,text,requires,response,document; public bool reward,requiresLineBreak; }
 [Serializable] public class DemoCalls { public string[] precise,plain,reveal,bridge,market,preserve,erase; public string[] Get(string key) { switch(key){case "precise":return precise;case "plain":return plain;case "reveal":return reveal;case "bridge":return bridge;case "market":return market;case "preserve":return preserve;case "erase":return erase;default:return null;} } }
 [Serializable] public class DemoPuzzle { public string id,mode,title,onCompleteDocument,hint,sheet; public DemoPuzzleRow[] rows; public string[] phrases,junk; public DemoLetterPiece[] pieces; public int sheetWidth,sheetHeight; }

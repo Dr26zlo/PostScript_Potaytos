@@ -45,11 +45,11 @@ public static class GameUiArt
         Draw(name,area,false);
         var style=RoomReadableUi.PaperLabel(Mathf.RoundToInt(24*RoomReadableUi.Scale),FontStyle.Bold);style.alignment=TextAnchor.MiddleCenter;
         RoomReadableUi.SetTextColor(style,new Color(.94f,.88f,.72f));GUI.Label(area,label,style);
-        return GUI.Button(area,GUIContent.none,GUIStyle.none);
+        return UiClickAudio.Button(area,GUIContent.none,GUIStyle.none);
     }
     public static bool Button(string name,Rect area,string fallback)
     {
         if(!Draw(name,area))return RoomReadableUi.PaperButton(area,fallback);
-        return GUI.Button(area,new GUIContent("",fallback),GUIStyle.none);
+        return UiClickAudio.Button(area,new GUIContent("",fallback),GUIStyle.none);
     }
 }

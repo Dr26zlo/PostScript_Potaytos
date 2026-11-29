@@ -60,7 +60,7 @@ public static class UiInteractionQa
                 var example=d.Node("Вы","Варианты ответа");for(int i=0;i<7;i++)example.choices.Add(new DialogueChoice{choiceText="Ответ "+i,action=()=>{}});
                 Clear();dialogue.StartDialogue(example);dialogue.OnScreenClicked();Set(dialogue,"choicePage",1);Call(dialogue,"DrawChoices");
                 var back=dialogue.choicesContainer.GetComponentsInChildren<Text>().First(t=>t.text=="← Назад");
-                Check(back.GetComponentInParent<Image>().sprite.name=="empty_button","Dialogue Back is a normal horizontal text button");Shot("02-dialogue-back");return;
+                Check(back.GetComponentInParent<Image>().sprite.name.StartsWith("answer-"),"Dialogue Back is a normal horizontal text button");Shot("02-dialogue-back");return;
             case 3:
                 Clear();Call(d,"OpenPuzzle",d.Content.puzzles.First(p=>p.mode=="memory").id);until=EditorApplication.timeSinceStartup+.5;return;
             case 4:

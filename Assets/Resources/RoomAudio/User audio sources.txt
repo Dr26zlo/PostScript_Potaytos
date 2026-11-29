@@ -3,3 +3,6 @@ Thunder.mp3 — гром.mp3, original audio stream copied unchanged.
 UvIgnite.mp3 — звук зажигания огня.mp3, original audio stream copied unchanged.
 ConductorBuzz.mp3 — жужание.mp3, original file copied unchanged; flight arrival only, short fades at playback.
 BackgroundScore.mp3 — напряженная музыка.mp3, original file copied unchanged; loop at 9% source volume, master volume still applies.
+
+UiClick.mp3 — off-button-on-table-lamp.mp3, original file supplied by user; all UI buttons, 32% source level; settings clicks remain audible while audio is paused.
+DialogueLetter.wav — original synthesized 27 ms muted paper/voice tick, created locally using seeded filtered noise and a 210 Hz tone; no Undertale samples used. Playback limited to 18 ticks/second, letters/digits only; slight voice register changes for characters.

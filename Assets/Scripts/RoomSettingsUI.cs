@@ -107,6 +107,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
         var image = Picture(name, parent, asset, at, size);
         image.raycastTarget = true;
         var button = image.gameObject.AddComponent<Button>();
+        UiClickAudio.Hook(button);
         button.targetGraphic = image;
         var colors = button.colors;
         colors.highlightedColor = new Color(.93f, .89f, .82f);

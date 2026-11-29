@@ -7,8 +7,9 @@ public class DialogueClickHandler : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (!RoomSettingsUI.BlocksPointer && runner != null)
+        if (!RoomSettingsUI.BlocksPointer && runner != null && runner.IsDialogueActive)
         {
+            UiClickAudio.Play();
             runner.OnScreenClicked();
         }
     }

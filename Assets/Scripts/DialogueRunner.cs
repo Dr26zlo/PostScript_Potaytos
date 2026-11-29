@@ -26,12 +26,24 @@ public class DialogueRunner : MonoBehaviour
     private string fullText;
     private float revealedCharacters;
     private bool revealing;
+    private AudioSource letterAudio;private float nextLetterSound;
     private void Update()
     {
         if (RoomSettingsUI.IsOpen) return;
         if(!isDialogueActive||!revealing)return;
         revealedCharacters+=Time.unscaledDeltaTime*110f;
         int count=Mathf.Min(fullText.Length,Mathf.FloorToInt(revealedCharacters));
+        int previousCount=dialogueText.text.Length;
+        if(count>previousCount&&Time.unscaledTime>=nextLetterSound)
+        {
+            bool voiced=false;for(int i=previousCount;i<count;i++)if(char.IsLetterOrDigit(fullText[i])){voiced=true;break;}
+            if(voiced&&letterAudio!=null&&letterAudio.clip!=null)
+            {
+                float pitch=currentNode.speakerName=="Кряк"?.83f:currentNode.speakerName=="Имп"?.91f:currentNode.speakerName=="Кондукторша"?1.16f:1f;
+                letterAudio.pitch=pitch+(Time.frameCount%5-2)*.018f;
+                letterAudio.PlayOneShot(letterAudio.clip,.17f);nextLetterSound=Time.unscaledTime+.055f;
+            }
+        }
         dialogueText.text=fullText.Substring(0,count);
         if(count==fullText.Length){revealing=false;choicesContainer.gameObject.SetActive(currentNode.choices.Count>0);}
     }
@@ -44,6 +56,8 @@ public class DialogueRunner : MonoBehaviour
     private void Awake()
     {
         panelRect = GetComponent<RectTransform>();
+        letterAudio=gameObject.AddComponent<AudioSource>();letterAudio.playOnAwake=false;
+        letterAudio.clip=Resources.Load<AudioClip>("RoomAudio/DialogueLetter");
 
         RoomReadableUi.Configure(this);
         shownPosition = panelRect.anchoredPosition;
@@ -76,7 +90,7 @@ public class DialogueRunner : MonoBehaviour
         choicePage=0;
         DrawChoices();
         fullText=node.dialogueText??"";
-        revealedCharacters=0;
+        revealedCharacters=0;nextLetterSound=Time.unscaledTime;
         revealing=dialogueText!=null&&fullText.Length>0;
         if(revealing){dialogueText.text="";choicesContainer.gameObject.SetActive(false);}
         NodeShown?.Invoke(node);

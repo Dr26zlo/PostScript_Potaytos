@@ -178,10 +178,11 @@ public static class RoomReadableUi
         layout.minHeight = 72; layout.preferredHeight = 72;
         Image paper = button.GetComponent<Image>();
         Button control = button.GetComponent<Button>();
+        UiClickAudio.Hook(control);
         if (control != null && paper != null)
         {
             var reply=button.GetComponentInChildren<Text>();string asset=reply!=null&&reply.text.Length>48?"answer-wide":button.transform.GetSiblingIndex()%2==0?"answer-short-a":"answer-short-b";
-            var answer=Resources.Load<Sprite>("Demo/UI/Production/empty_button");
+            var answer=Resources.Load<Sprite>("Demo/UI/"+asset);
             if(answer!=null){paper.sprite=answer;paper.type=Image.Type.Sliced;paper.pixelsPerUnitMultiplier=answer.rect.height/72f;}
             paper.enabled = true;
             paper.color = Color.white;
@@ -203,7 +204,7 @@ public static class RoomReadableUi
             text.resizeTextMinSize = 21; text.resizeTextMaxSize = 23;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = new Color(.94f,.88f,.72f);
+            text.color = Ink;
             var shadow = text.GetComponent<Shadow>();
             if (shadow != null) shadow.enabled = false;
             text.raycastTarget = false;

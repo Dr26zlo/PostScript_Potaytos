@@ -36,9 +36,8 @@ public sealed partial class DemoDirector : MonoBehaviour
  private Material boardMaterial;
  private bool wifeMessageActive;
  private bool conductorBridgeFirst;
- private bool deliveringMap;
  public bool HasClientDialogue => order!=null&&dialogue!=null&&dialogue.IsDialogueActive;
- public bool HasMap => flags.Contains("lantern_map")&&!deliveringMap;
+ public bool HasMap => flags.Contains("lantern_map");
  private DemoGuidance guidance;private string storage="board";private bool resumed;
  private Transform imp; private DemoMemoryView memory;
  private string SavePath => Environment.GetEnvironmentVariable("POSTCRIPT_QA")=="1"?Path.Combine(Path.GetTempPath(),"postcript-qa-save.json"):Path.Combine(Application.persistentDataPath,"postcript-demo-v4.json");
@@ -62,8 +61,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   Instance=this; ReloadConfiguration();
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);dialogue.NodeShown+=OnStoryNodeShown;gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
- private void OnStoryNodeShown(DialogueObject node){if(deliveringMap&&order!=null&&node.dialogueText!=order.intro[0])deliveringMap=false;}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
+
  private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
  private DialogueChoice Choice(string label,Action action)=>new DialogueChoice{choiceText=label,action=action};
@@ -198,7 +197,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    guest.transform.position+=Vector3.up*(bottom-renderer.bounds.min.y+(order.id=="conductor"?originalHeight*.55f:0));
   }
   guest.gameObject.AddComponent<StoryPortrait>().Configure(order.id);
-  if(flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
+  if(order.id!="lantern"&&flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
   guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
   return string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
  }
@@ -225,9 +224,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(!flags.Contains(order.id+"_met")){
    flags.Add(order.id+"_met");
 
-   if(order.papers!=null)foreach(var id in order.papers)AddDocument(id);
-   deliveringMap=order.id=="lantern";
-   Say(order.speaker,order.intro,()=>{deliveringMap=false;Menu();});
+   if(order.id!="lantern"&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
+   Say(order.speaker,order.intro,Menu);
   }
   else Menu();
  }
@@ -237,26 +235,31 @@ public sealed partial class DemoDirector : MonoBehaviour
   string clientPaper=CurrentClientPaper;
   if(clientPaper!=null)node.choices.Add(Choice("Посмотреть "+PaperName(clientPaper),()=>InspectDocument(clientPaper,Menu)));
   foreach(var q in order.questions)if(Available(q.requires))
-  {
-   var question=q;node.choices.Add(Choice(q.label,()=>
-   {
-    Portrait("question");
-    if(question.navigation=="archive"){OpenClientArchive();return;}
-    if(!string.IsNullOrEmpty(question.action))
-    {
-     OpenPuzzle(question.action);
-    }
-    else
-    {
-     AddDocument(question.inspect);AddDocument(question.document);
-    if(question.document=="work_log")flags.Add("work_log_witness");
-     Action done=()=>{if(!string.IsNullOrEmpty(question.inspect))InspectDocument(question.inspect, Menu);else Menu();};
-     if(!string.IsNullOrEmpty(question.answer))Say(order.speaker,new[]{question.answer},done);else done();
-    }
-   }));
-  }
+  {var question=q;node.choices.Add(Choice(q.label,()=>AnswerQuestion(question)));}
   node.choices.Add(Choice(order.id=="lantern"?"Выбрать примету":"Перейти к тексту заказа",TextMenu));
   dialogue.StartDialogue(node);
+ }
+ private void AnswerQuestion(DemoQuestion question)
+ {
+  Portrait("question");
+  if(question.navigation=="archive"){OpenClientArchive();return;}
+  Action done=()=>
+  {
+   AddDocument(question.inspect);AddDocument(question.document);
+   if(question.document=="work_log")flags.Add("work_log_witness");
+   if(!string.IsNullOrEmpty(question.document))Save();
+   if(!string.IsNullOrEmpty(question.action)){OpenPuzzle(question.action);return;}
+   if(!string.IsNullOrEmpty(question.inspect)){InspectDocument(question.inspect,Menu);return;}
+   if(question.followups!=null&&question.followups.Length>0)
+   {
+    var followup=Node(order.speaker,"Что ещё хочешь узнать?" );
+    foreach(var next in question.followups)if(Available(next.requires))
+    {var chosen=next;followup.choices.Add(Choice(chosen.label,()=>AnswerQuestion(chosen)));}
+    dialogue.StartDialogue(followup);return;
+   }
+   Menu();
+  };
+  if(!string.IsNullOrEmpty(question.answer))Say(order.speaker,new[]{question.answer},done);else done();
  }
  private void TextMenu()
  {
