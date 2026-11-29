@@ -288,7 +288,7 @@ public sealed partial class DemoDirector
                 Color old=GUI.color;GUI.color=new Color(.65f,.15f,.18f,.85f);
                 GUI.DrawTexture(new Rect(hit.center.x-22*sx,hit.yMax+3,44*sx,3),Texture2D.whiteTexture);GUI.color=old;
             }
-            if(order?.id=="lantern"&&GUI.Button(hit,GUIContent.none,GUIStyle.none))
+            if(order?.id=="lantern"&&flags.Contains("lantern_met")&&GUI.Button(hit,GUIContent.none,GUIStyle.none))
             {
                 for(int j=0;j<MapLamps.Length;j++)flags.Remove("lantern_place_"+j);
                 flags.Add("lantern_place_"+i);flags.Add("lantern_place_selected");Save();

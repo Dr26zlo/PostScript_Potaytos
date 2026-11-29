@@ -9,7 +9,8 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private const string VolumeKey = "PostScriptum.MasterVolume";
     private static RoomSettingsUI instance;
     private GameObject modal;
-    private RectTransform gearRect, shelfRect;
+    private RectTransform gearRect, shelfRect, mapRect;
+    private Button mapButton;
     private bool previousAudioPause;
     private float previousTimeScale;
     private bool ownsPause;
@@ -23,7 +24,8 @@ public sealed class RoomSettingsUI : MonoBehaviour
             if (instance == null) return false;
             return IsOpen || instance.closedFrame == Time.frameCount ||
                 RectTransformUtility.RectangleContainsScreenPoint(instance.gearRect, Input.mousePosition) ||
-                RectTransformUtility.RectangleContainsScreenPoint(instance.shelfRect, Input.mousePosition);
+                RectTransformUtility.RectangleContainsScreenPoint(instance.shelfRect, Input.mousePosition) ||
+                RectTransformUtility.RectangleContainsScreenPoint(instance.mapRect, Input.mousePosition);
         }
     }
 
@@ -64,6 +66,11 @@ public sealed class RoomSettingsUI : MonoBehaviour
         shelfRect = (RectTransform)shelf.transform;
         shelfRect.anchorMin = shelfRect.anchorMax = Vector2.one;
         shelfRect.anchoredPosition = new Vector2(-185, -70);
+        mapButton=ImageButton("Карта города",transform,"map",new Vector2(1580,70),new Vector2(94,82));
+        mapRect=(RectTransform)mapButton.transform;
+        mapRect.anchorMin=mapRect.anchorMax=Vector2.one;
+        mapRect.anchoredPosition=new Vector2(-290,-70);
+        mapButton.onClick.AddListener(()=>DemoDirector.Instance?.OpenMap());
         // Reserved for the collected-item shelves. It intentionally has no click handler.
         BuildModal();
     }
@@ -204,6 +211,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
     private void Update()
     {
         if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Close();
+        if(mapButton!=null)mapButton.interactable=DemoDirector.Instance!=null&&DemoDirector.Instance.CanOpenMap;
     }
 
     private void OnDestroy()

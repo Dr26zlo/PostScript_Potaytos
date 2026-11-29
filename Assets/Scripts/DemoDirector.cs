@@ -362,6 +362,9 @@ public sealed partial class DemoDirector : MonoBehaviour
   journalReturn=null;
   callback?.Invoke();
  }
+ public bool CanOpenMap => Mode=="room"&&Content!=null&&dialogue!=null&&!dialogue.IsDialogueActive&&machine!=null&&!machine.IsFocused&&
+  (RoomStationsController.Instance==null||!RoomStationsController.Instance.IsOpen);
+ public void OpenMap(){if(CanOpenMap)InspectDocument("lantern_map");}
  public void OpenJournal()=>OpenStorage("board");
  public void OpenArchive()=>OpenStorage("archive");
  private void OpenStorage(string place)
