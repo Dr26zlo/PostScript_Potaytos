@@ -8,7 +8,10 @@ public sealed class StoryPortrait : MonoBehaviour
     private readonly List<Layer> layers=new List<Layer>();
     private SpriteRenderer body;
     private string actor;
-    private Transform decoration;
+    private Transform decoration,floatRoot;
+    private Vector3 floatRest;
+    private float floatHeight;
+    private Material starMaterial;
     public void Configure(string id)
     {
         actor=id;body=GetComponent<SpriteRenderer>();
@@ -21,23 +24,45 @@ public sealed class StoryPortrait : MonoBehaviour
             Add("wing_left",new Vector2(-w*.36f,-h*.12f),h*.39f,26,1,true,-2);
             Add("wing_right",new Vector2(w*.36f,-h*.12f),h*.39f,-26,1.2f,true,-2);
         }
-        if(id=="doors")Add("keeper_keys",Vector2.zero,h,0,0,false,1);
-        if(id=="duck")Add("duck_stars",new Vector2(0,h*.53f),h*.16f,0,0,false,1);
+        if(id=="doors")Add("keeper_keys",new Vector2(w*.29f,h*.16f),h*.22f,0,0,false,1);
+        if(id=="duck")
+        {
+            var stars=Add("duck_stars",new Vector2(0,h*.53f),h*.16f,0,0,false,1);
+            if(stars!=null)
+            {
+                starMaterial=new Material(Shader.Find("Sprites/Default"));stars.sharedMaterial=starMaterial;
+                float d=stars.sprite.bounds.size.y*.66f;
+                foreach(var point in new[]{new Vector2(.12f,.55f),new Vector2(.505f,.32f),new Vector2(.875f,.56f)})
+                    SpriteHalo.Attach(stars,point,new Vector2(d,d),new Color(1,.69f,.18f,.24f),"Жёлтое сияние звезды");
+            }
+            SpriteHalo.Attach(body,new Vector2(.416f,.323f),new Vector2(h*.085f,h*.065f),new Color(.88f,.12f,.45f,.31f),"Красно-фиолетовый глаз");
+            SpriteHalo.Attach(body,new Vector2(.501f,.345f),new Vector2(h*.085f,h*.065f),new Color(.65f,.14f,.95f,.29f),"Фиолетово-красный глаз");
+        }
+        if(id=="lantern")SpriteHalo.Attach(body,new Vector2(.55f,.298f),new Vector2(h*.095f,h*.09f),new Color(1,.64f,.20f,.40f),"Тёплое сияние глаза фонарщика");
+        if(id=="conductor")
+        {
+            var originalParent=transform.parent;
+            floatRoot=new GameObject("Парение кондукторши").transform;floatRoot.SetParent(originalParent,false);
+            floatRoot.position=transform.position;transform.SetParent(floatRoot,true);
+            floatRest=floatRoot.localPosition;floatHeight=body.bounds.size.y*.027f;
+        }
     }
-    private void Add(string name,Vector2 position,float height,float angle,float phase,bool wing,int order)
+    private SpriteRenderer Add(string name,Vector2 position,float height,float angle,float phase,bool wing,int order)
     {
-        var sprite=Resources.Load<Sprite>("Demo/Art/Story/"+name);if(sprite==null)return;
+        var sprite=Resources.Load<Sprite>("Demo/Art/Story/"+name);if(sprite==null)return null;
         var go=new GameObject(name);go.transform.SetParent(decoration,false);go.transform.localPosition=position;
         go.transform.localScale=Vector3.one*(height/sprite.bounds.size.y);go.transform.localRotation=Quaternion.Euler(0,0,angle);
         var renderer=go.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=body.sharedMaterial;
         renderer.sortingLayerID=body.sortingLayerID;renderer.sortingOrder=body.sortingOrder+order;
         layers.Add(new Layer{sprite=renderer,rest=position,angle=angle,phase=phase,wing=wing});
+        return renderer;
     }
     private void LateUpdate()
     {
         if(body==null||decoration==null)return;
         if(RoomSettingsUI.IsOpen)return;
         float time=Time.time;
+        if(floatRoot!=null)floatRoot.localPosition=floatRest+new Vector3(Mathf.Sin(time*1.1f)*floatHeight*.35f,Mathf.Sin(time*2.1f)*floatHeight,0);
         // Sway the artwork around its feet, while Guest keeps ownership of travel and camera focus.
         if(actor=="duck")
         {
@@ -47,9 +72,14 @@ public sealed class StoryPortrait : MonoBehaviour
         foreach(var layer in layers)
         {
             layer.sprite.enabled=body.enabled;layer.sprite.color=body.color;
-            float wave=Mathf.Sin(time*(layer.wing?2.1f:1.6f)+layer.phase);
+            float wave=Mathf.Sin(time*(layer.wing?6.5f:1.6f)+layer.phase);
             layer.sprite.transform.localPosition=layer.rest+Vector3.up*(wave*body.sprite.bounds.size.y*(layer.wing?.003f:.009f));
-            layer.sprite.transform.localRotation=Quaternion.Euler(0,0,layer.angle+wave*(layer.wing?2.5f:2f));
+            layer.sprite.transform.localRotation=Quaternion.Euler(0,0,layer.angle+wave*(layer.wing?8f:2f));
         }
+    }
+    private void OnDestroy()
+    {
+        if(starMaterial!=null)Destroy(starMaterial);
+        if(floatRoot!=null)Destroy(floatRoot.gameObject);
     }
 }

@@ -202,21 +202,6 @@
       ]
     },
     {
-      "id": "o2_memory",
-      "title": "Восстановлено в мыслях",
-      "text": "Он вышел у воды.\nПахло хлебом.\n\nОщущения могут быть верными, объяснение — нет.",
-      "appears": "o2 puzzle complete",
-      "kind": "memory",
-      "png": "Documents/Revision/o2_memory.png",
-      "storage": "archive",
-      "inkRect": [
-        0.18,
-        0.14,
-        0.61,
-        0.73
-      ]
-    },
-    {
       "id": "o2_bridge",
       "title": "Записка для депо",
       "text": "Встреча у моста",
@@ -962,7 +947,7 @@
         "stamp",
         "frame"
       ],
-      "onCompleteDocument": "o2_memory",
+      "onCompleteDocument": null,
       "hint": "Отодвиньте вещи. Соедините бумагу по рваным краям.",
       "rows": [
         {

@@ -18,6 +18,8 @@ public sealed partial class DemoDirector : MonoBehaviour
  public IEnumerable<DemoDocument> Documents => Content.documents.Select(doc =>
   documentOverrides.TryGetValue(doc.id,out var changed)?changed:doc)
   .Concat(documentOverrides.Values.Where(doc=>!Content.documents.Any(original=>original.id==doc.id)));
+ private static readonly string[] ArchiveIds={"archive_rules","newspaper","o3_journal","daughter_letter","duck_case"};
+ public IEnumerable<DemoDocument> ArchiveDocuments => ArchiveIds.Select(id=>Documents.FirstOrDefault(d=>d.id==id)).Where(d=>d!=null&&flags.Contains(d.id));
  internal void GrantFlag(string flag) => flags.Add(flag);
  public string ConfigurationError { get; private set; }
  public int Step => taskCycle.CurrentIndex;
@@ -67,7 +69,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   afterDialogue=done;dialogue.StartDialogue(first);
  }
  public bool Available(string flag)=>string.IsNullOrEmpty(flag)||flags.Contains(flag);
- public void AddDocument(string id){if(string.IsNullOrEmpty(id)||!flags.Add(id))return;var document=Documents.FirstOrDefault(d=>d.id==id);if(started&&document!=null&&guidance!=null)guidance.Notify(document.storage);}
+ public void AddDocument(string id){if(string.IsNullOrEmpty(id)||!flags.Add(id))return;var document=Documents.FirstOrDefault(d=>d.id==id);if(started&&document!=null&&guidance!=null&&(document.storage=="board"||ArchiveIds.Contains(id)))guidance.Notify(document.storage);}
  public void Begin(bool resume)
  {
   if(started)return;
@@ -90,7 +92,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   if(flags.Contains("lamp_broken"))FindObjectOfType<RoomLamp>().BreakForStory();
   foreach(var prior in Content.orders)if(results.ContainsKey(prior.id)&&prior.options.Any(o=>o.id==results[prior.id]&&o.reward)&&(prior.id!="lantern"||SelectedLanternPlace==0)){var reward=FindReward(prior.reward);if(reward!=null)reward.SetActive(true);}
-  foreach(string id in new[]{"archive_rules","yard_register","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
+  foreach(string id in new[]{"archive_rules","start_memory","start_mixed","start_departure","contract_signature"})AddDocument(id);
   var client = Resources.Load<GameObject>("Demo/Client").GetComponent<Guest>();
   var entries = Content.flow.Select(beat => CreateTask(beat, client)).ToArray();
   Mode="room";movement.enabled=true;started=true;
@@ -182,7 +184,13 @@ public sealed partial class DemoDirector : MonoBehaviour
   guest=visitor;order=visit;selected=null;
   guest.name=order.speaker;
   var texture=Resources.Load<Sprite>("Demo/Art/"+order.npc);var renderer=guest.GetComponent<SpriteRenderer>();
-  if(texture!=null){float bottom=renderer.bounds.min.y;float height=renderer.bounds.size.y*(order.id=="conductor"?.78f:1f);renderer.sprite=texture;float newHeight=texture.bounds.size.y;guest.transform.localScale=Vector3.one*(height/newHeight);guest.transform.position+=Vector3.up*(bottom-renderer.bounds.min.y+(order.id=="conductor"?height*.34f:0));}
+  if(texture!=null)
+  {
+   float bottom=renderer.bounds.min.y,originalHeight=renderer.bounds.size.y;
+   float height=originalHeight*(order.id=="conductor"?.50f:1f);
+   renderer.sprite=texture;guest.transform.localScale=Vector3.one*(height/texture.bounds.size.y);
+   guest.transform.position+=Vector3.up*(bottom-renderer.bounds.min.y+(order.id=="conductor"?originalHeight*.55f:0));
+  }
   guest.gameObject.AddComponent<StoryPortrait>().Configure(order.id);
   if(flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
   guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
@@ -362,11 +370,11 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(guidance!=null&&guidance.Stage=="board"&&place!="board")return;
   if(guidance!=null&&guidance.Stage=="archive"&&place!="archive")return;
   storage=place=="archive"?"archive":"board";Mode=storage=="archive"?"archive":"journal";inspected=null;movement.enabled=false;
-  if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(Documents.Where(d=>flags.Contains(d.id)&&d.storage=="archive").OrderBy(d=>d.id=="archive_rules"?0:d.id=="yard_register"?1:2).ToArray());
+  if(storage=="archive"&&RoomStationsController.Instance!=null)RoomStationsController.Instance.ShowArchive(ArchiveDocuments.ToArray());
   flags.Add(storage=="archive"?"tutorial_archive_opened":"tutorial_board_opened");
  }
  public void CloseReward(){afterDialogue=null;dialogue.EndDialogue();Mode="room";movement.enabled=true;movement.ResetZoom();inspectedReward=null;}
- public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=true;movement.FocusOn(reward.transform);Say("Вы",new[]{reward.Description},CloseReward);}
+ public void InspectReward(DemoReward reward){if(Mode!="room"||dialogue.IsDialogueActive)return;inspectedReward=reward;Mode="reward";movement.enabled=true;movement.FocusOn(reward.FocusPoint);Say("Вы",new[]{reward.Description},CloseReward);}
  private void OnGUI()
  {
   if(RoomSettingsUI.IsOpen)return;
@@ -420,7 +428,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(Mode!="journal"&&Mode!="archive"&&Mode!="document")return;
   if(Mode=="archive"&&inspected==null&&RoomStationsController.Instance!=null&&RoomStationsController.Instance.IsOpen)return;
   GUI.color=new Color(0,0,0,ReadingLampOn?.83f:.94f);GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);GUI.color=Color.white;
-  var docs=Documents.Where(d=>flags.Contains(d.id)&&(d.storage=="archive"?"archive":"board")==storage).OrderBy(d=>d.id=="archive_rules"?0:d.id=="yard_register"?1:2).ToArray();
+  var docs=storage=="archive"?ArchiveDocuments.ToArray():Documents.Where(d=>flags.Contains(d.id)&&d.storage=="board").ToArray();
   if(inspected!=null)
   {
    var doc=Documents.FirstOrDefault(d=>d.id==inspected);

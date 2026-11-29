@@ -1,6 +1,29 @@
 using UnityEngine;
 public sealed class DemoReward : MonoBehaviour
 {
+ private Transform focusPoint;
+ public Transform FocusPoint
+ {
+  get
+  {
+   if(focusPoint==null)
+   {
+    SpriteRenderer artwork=null;float largest=-1;
+    foreach(var r in GetComponentsInChildren<SpriteRenderer>(true))
+    {
+     if(r.sprite==null)continue;
+     var opaque=SpriteHit.OpaqueBounds(r.sprite);
+     float area=opaque.size.x*opaque.size.y*Mathf.Abs(r.transform.lossyScale.x*r.transform.lossyScale.y);
+     if(artwork==null||area>largest){artwork=r;largest=area;}
+     if(Key=="clock"&&r.sprite.name=="Кривые часы"){artwork=r;break;}
+    }
+    focusPoint=new GameObject("Фокус осмотра предмета").transform;
+    focusPoint.SetParent(artwork!=null?artwork.transform:transform,false);
+    if(artwork!=null)focusPoint.localPosition=SpriteHit.OpaqueBounds(artwork.sprite).center;
+   }
+   return focusPoint;
+  }
+ }
  public string Key { get; private set; }
  public string Title { get; private set; } public string Description { get; private set; }
 
@@ -13,7 +36,7 @@ public sealed class DemoReward : MonoBehaviour
   {
    case "glass_fish":reward.Title="Стеклянная рыба";reward.Description="Он носил её как пресс-папье. Пузырёк внутри всё время смотрит в мою сторону.";break;
    case "paper_tram":reward.Title="Бумажный трамвай";reward.Description="Кондукторша сложила его из старого билета. Если подуть, тихо звенит.";break;
-   case "clock":reward.Title="Часы смотрительницы";reward.Description="У смотрительницы они шли, только когда кто-то стучал. Здесь пока тикают.";break;
+   case "clock":reward.Title="Часы Ключницы";reward.Description="У Ключницы они шли, только когда кто-то стучал. Здесь пока тикают.";break;
    case "sluice_token":reward.Title="Жетон обходчика";reward.Description="Тяжёлый жетон. Два прохода по одной бумаге — теперь это хотя бы записано.";break;
    default:reward.Title="Рамка для письма";reward.Description="За стеклом сухо, даже когда в комнате сырость. Для письма самое место.";break;
   }

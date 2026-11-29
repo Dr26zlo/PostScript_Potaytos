@@ -258,12 +258,11 @@ public sealed partial class DemoDirector
         float width=Mathf.Min(Screen.width*.105f,130*scale);
         Rect icon=new Rect(area.xMax+12,area.center.y-width*.7f,width,width*1.4f);
         var texture=PaperTexture(flashlightOn?"Documents/Story/uv_on.png":"Documents/Story/uv_off.png");
-        if(flashlightOn)
+        if(texture!=null && Event.current.type==EventType.Repaint)
         {
-            var glow=PaperTexture("Documents/Story/uv_glow.png");
-            if(glow!=null)GUI.DrawTexture(new Rect(icon.x-icon.width*.22f,icon.y-icon.height*.12f,icon.width*1.44f,icon.height*1.24f),glow,ScaleMode.ScaleToFit);
+            if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
+            PaperCanvas.Draw(FitImage(icon,texture.width/(float)texture.height),texture,icon,boardMaterial);
         }
-        if(texture!=null)GUI.DrawTexture(icon,texture,ScaleMode.ScaleToFit);
         if(GUI.Button(icon,GUIContent.none,GUIStyle.none))flashlightOn=!flashlightOn;
         GUI.Label(new Rect(icon.x-10,icon.yMax+8*scale,icon.width+20,65*scale),flashlightOn?"УФ включён":"УФ-фонарик",ReaderCaption(17*scale));
         string hint=flashlightOn&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":

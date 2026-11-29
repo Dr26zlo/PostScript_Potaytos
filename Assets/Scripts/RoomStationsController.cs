@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Linq;
 
-// Adapts the board and four-card archive from the small Postcript build to this room camera.
+// Adapts the board and five-card archive from the small Postcript build to this room camera.
 public sealed class RoomStationsController : MonoBehaviour
 {
     public static RoomStationsController Instance { get; private set; }
@@ -21,7 +21,7 @@ public sealed class RoomStationsController : MonoBehaviour
     private AudioClip paperSound;
     private int selected = -1, kind;
     private float openedAt;
-    private DemoDocument[] documents;private int page;
+    private DemoDocument[] documents;
     public bool IsReading => DemoDirector.Instance != null && DemoDirector.Instance.IsReadingArchive;
     private float Scale => RoomReadableUi.Scale;
     public static Rect BackButton => RoomReadableUi.BackRect;
@@ -72,7 +72,7 @@ public sealed class RoomStationsController : MonoBehaviour
                 HoverCards(world);
                 if (selected < 0 && Input.GetMouseButtonDown(0) && cards.Count > 0 && SpriteHit.Contains(cards[0].GetComponent<SpriteRenderer>(), world))
                     selected = 0;
-                if(selected>=0&&Input.GetMouseButtonDown(0)&&documents!=null){int index=page*4+selected;if(index<documents.Length)DemoDirector.Instance.ReadArchive(documents[index].id);return;}
+                if(selected>=0&&Input.GetMouseButtonDown(0)&&documents!=null){int index=selected;if(index<documents.Length)DemoDirector.Instance.ReadArchive(documents[index].id);return;}
             }
             if (DemoDirector.Instance==null && Time.unscaledTime - openedAt > 0.3f && Input.GetMouseButtonDown(0) && !BoundsOf(panel).Contains(world)) Close();
             return;
@@ -93,7 +93,7 @@ public sealed class RoomStationsController : MonoBehaviour
     }
     public void ShowArchive(DemoDocument[] available)
     {
-        documents=available;page=0;Show(2);
+        documents=available;Show(2);
     }
     public void Open(int station)
     {
@@ -155,23 +155,23 @@ public sealed class RoomStationsController : MonoBehaviour
         sample.gameObject.SetActive(false);
         foreach (SpriteRenderer sprite in panel.GetComponentsInChildren<SpriteRenderer>())
             if (sprite.name.Contains("разделитель") || sprite.name == "Архив — задняя карточка") sprite.gameObject.SetActive(false);
-        for (int i = 0; i < (documents!=null?Mathf.Min(4,documents.Length-page*4):4); i++)
+        for (int i = 0; i < (documents!=null?Mathf.Min(5,documents.Length):5); i++)
         {
             Transform card = Instantiate(sample.gameObject, sample.parent).transform;
             card.name = "Карточка " + (i + 1); card.gameObject.SetActive(true);
-            card.localPosition = sample.localPosition + new Vector3((i % 3 - 1) * .055f, i * .38f, 0);
+            card.localPosition = sample.localPosition + new Vector3((i % 3 - 1) * .055f, i * .48f, 0);
             var paper = card.GetComponent<SpriteRenderer>();
             // Keep a separate sorting slot for each sheet and its ink. The next
             // sheet in front must cover both the paper and title behind it.
             paper.sortingOrder = 120 - i * 4;
             if (documents != null)
             {
-                Canvas title = AddCardTitle(card, paper, documents[page * 4 + i].title);
+                Canvas title = AddCardTitle(card, paper, documents[i].title);
                 title.enabled = i == 0;
                 cardTitles.Add(title);
             }
             cards.Add(card); rests.Add(card.localPosition);
-            if(documents!=null)card.name+=" — "+documents[page*4+i].title;
+            if(documents!=null)card.name+=" — "+documents[i].title;
         }
         Transform front = Find("Архив — передняя стенка");
         if (front != null) front.GetComponent<SpriteRenderer>().sortingOrder = 150;
@@ -252,11 +252,6 @@ public sealed class RoomStationsController : MonoBehaviour
         if (focus != null) Destroy(focus.gameObject);
         cards.Clear(); cardTitles.Clear(); rests.Clear(); selected = -1;
     }
-    private void ChangePage(int delta)
-    {
-        int next=Mathf.Clamp(page+delta,0,(documents.Length-1)/4);if(next==page)return;
-        var saved=documents;Hide();documents=saved;page=next;Show(2);
-    }
     private void OnGUI()
     {
         if (!IsOpen || IsReading) return;
@@ -268,10 +263,6 @@ public sealed class RoomStationsController : MonoBehaviour
         Rect caption = new Rect(16, Screen.height - 56 * Scale, Mathf.Min(Screen.width - 32, 580 * Scale), 42 * Scale);
         RoomReadableUi.DrawPaper(paper, caption);
         GUI.Label(caption, title, label);
-        if(documents!=null&&documents.Length>4)
-        {
-            if(RoomReadableUi.PaperButton(new Rect(Screen.width-300*Scale,20,130*Scale,42*Scale),"← Назад"))ChangePage(-1);
-            if(RoomReadableUi.PaperButton(new Rect(Screen.width-155*Scale,20,135*Scale,42*Scale),"Далее →"))ChangePage(1);
-        }
+
     }
 }

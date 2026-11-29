@@ -75,7 +75,7 @@ public static class StoryRevisionQa
         }
         for(int i=0;i<pieces.Count;i++)foreach(var piece in pieces)Call(view,"Snap",piece);
         Check((bool)Get(state,"complete"),id+": actual snapping completes puzzle");
-        Check(director.Flags.Contains(id+"_complete")&&director.Flags.Contains(puzzle.onCompleteDocument),id+": completion grants document");
+        Check(director.Flags.Contains(id+"_complete")&&(string.IsNullOrEmpty(puzzle.onCompleteDocument)||director.Flags.Contains(puzzle.onCompleteDocument)),id+": completion grants document");
         view.Close();Mode("room");
     }
     private static void Tick()
