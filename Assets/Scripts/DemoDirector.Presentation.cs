@@ -1,13 +1,45 @@
 using System.IO;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed partial class DemoDirector
 {
     private AudioSource backgroundScore;
+    private bool impTension,blackoutAudio;
+    private struct LoopState {public AudioSource source;public float volume;public int sample;}
+    private readonly List<LoopState> interruptedLoops=new List<LoopState>();
+    public void SetImpTension(bool active)=>impTension=active;
+    private void Update()
+    {
+        if(RoomSettingsUI.IsOpen||blackoutAudio||backgroundScore==null)return;
+        backgroundScore.volume=Mathf.MoveTowards(backgroundScore.volume,impTension?.36f:.16f,Time.unscaledDeltaTime*.18f);
+    }
+    public void CutAudioForBlackout()
+    {
+        blackoutAudio=true;impTension=false;interruptedLoops.Clear();
+        foreach(var source in FindObjectsOfType<AudioSource>())
+        {
+            if(source.isPlaying&&source.loop)interruptedLoops.Add(new LoopState{source=source,volume=source==backgroundScore?.16f:source.volume,sample=source.timeSamples});
+            source.Stop();
+        }
+    }
+    public IEnumerator RestoreAudioAfterBlackout()
+    {
+        foreach(var loop in interruptedLoops)if(loop.source!=null&&loop.source.clip!=null)
+        {loop.source.volume=0;loop.source.Play();loop.source.timeSamples=Mathf.Clamp(loop.sample,0,loop.source.clip.samples-1);}
+        for(float t=0;t<1;t+=Time.unscaledDeltaTime/1.3f)
+        {
+            foreach(var loop in interruptedLoops)if(loop.source!=null)loop.source.volume=loop.volume*Mathf.SmoothStep(0,1,t);
+            yield return null;
+        }
+        foreach(var loop in interruptedLoops)if(loop.source!=null)loop.source.volume=loop.volume;
+        interruptedLoops.Clear();blackoutAudio=false;
+    }
     private void StartSoundtrack()
     {
         backgroundScore=gameObject.AddComponent<AudioSource>();backgroundScore.playOnAwake=false; backgroundScore.loop=true;
-        backgroundScore.clip=Resources.Load<AudioClip>("RoomAudio/BackgroundScore");backgroundScore.volume=.09f;
+        backgroundScore.clip=Resources.Load<AudioClip>("RoomAudio/BackgroundScore");backgroundScore.volume=.16f;
         if(backgroundScore.clip!=null)backgroundScore.Play();
     }
 

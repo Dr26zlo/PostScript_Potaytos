@@ -13,6 +13,7 @@ public sealed class StoryPortrait : MonoBehaviour
     private Vector3 floatRest;
     private float floatHeight;
     private Material starMaterial;
+    private AudioSource flightBuzz;
     public void Configure(string id)
     {
         actor=id;body=GetComponent<SpriteRenderer>();
@@ -28,7 +29,7 @@ public sealed class StoryPortrait : MonoBehaviour
         if(id=="doors")Add("keeper_keys",new Vector2(w*.29f,h*.16f),h*.22f,0,0,false,1);
         if(id=="duck")
         {
-            var stars=Add("duck_stars",new Vector2(0,h*.53f),h*.16f,0,0,false,1);
+            var stars=Add("duck_stars",new Vector2(0,h*.42f),h*.16f,0,0,false,1);
             if(stars!=null)
             {
                 starMaterial=new Material(Shader.Find("Sprites/Default"));stars.sharedMaterial=starMaterial;
@@ -67,19 +68,10 @@ public sealed class StoryPortrait : MonoBehaviour
     }
     public void PlayArrivalBuzz(float duration)
     {
-        if(actor=="conductor")StartCoroutine(ArrivalBuzz(duration));
-    }
-    private IEnumerator ArrivalBuzz(float duration)
-    {
-        var audio=gameObject.AddComponent<AudioSource>();audio.playOnAwake=false;audio.loop=true;
-        audio.clip=Resources.Load<AudioClip>("RoomAudio/ConductorBuzz");audio.volume=0;
-        if(audio.clip!=null)audio.Play();
-        for(float elapsed=0;elapsed<duration;elapsed+=Time.deltaTime)
-        {
-            audio.volume=.26f*Mathf.Clamp01(elapsed/.16f)*Mathf.Clamp01((duration-elapsed)/.3f);
-            yield return null;
-        }
-        audio.Stop();Destroy(audio);
+        if(actor!="conductor"||flightBuzz!=null)return;
+        flightBuzz=gameObject.AddComponent<AudioSource>();flightBuzz.playOnAwake=false;flightBuzz.loop=true;
+        flightBuzz.clip=Resources.Load<AudioClip>("RoomAudio/ConductorBuzz");flightBuzz.volume=0;
+        if(flightBuzz.clip!=null)flightBuzz.Play();
     }
 
     private void LateUpdate()
@@ -87,6 +79,7 @@ public sealed class StoryPortrait : MonoBehaviour
         if(body==null||decoration==null)return;
         if(RoomSettingsUI.IsOpen)return;
         float time=Time.time;
+        if(flightBuzz!=null)flightBuzz.volume=(body.enabled?body.color.a:0)*.22f;
         if(floatRoot!=null)floatRoot.localPosition=floatRest+new Vector3(Mathf.Sin(time*1.1f)*floatHeight*.35f,Mathf.Sin(time*2.1f)*floatHeight,0);
         // Sway the artwork around its feet, while Guest keeps ownership of travel and camera focus.
         if(actor=="duck")

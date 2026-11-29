@@ -102,7 +102,7 @@ public static class DialogueAudioQa
                 var settings2=Object.FindObjectOfType<RoomSettingsUI>();((RectTransform)Get(settings2,"gearRect")).GetComponent<Button>().onClick.Invoke();until=EditorApplication.timeSinceStartup+.05;return;
             case 7:
                 var source=(AudioSource)typeof(UiClickAudio).GetField("source",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
-                Check(RoomSettingsUI.IsOpen&&AudioListener.pause&&source.ignoreListenerPause&&source.isPlaying,"Settings click remains audible while game audio is paused");
+                Check(RoomSettingsUI.IsOpen&&AudioListener.pause&&!source.isPlaying,"Non-answer settings click stays silent during dialogue");
                 Object.FindObjectOfType<RoomSettingsUI>().Close();
                 Check(d.Content.orders.First(o=>o.id=="doors").intro[0]=="Доброй ночи. В одном из домов мне дверь рассказала невозможное. Поможете разобраться?","Keeper uses the requested clear introduction");
                 File.WriteAllText(Path.Combine(Output,"report.txt"),"PASS\n"+string.Join("\n",report));SessionState.SetBool("DialogueAudioQa",false);EditorApplication.Exit(0);return;

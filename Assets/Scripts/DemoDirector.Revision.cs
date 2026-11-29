@@ -10,6 +10,8 @@ public sealed partial class DemoDirector
     private Vector2 documentScroll;
     private PaperUvReveal uvReveal;
     private RoomLamp readingLamp;
+    private Material paperLighting;private float paperBrightness=1;
+    private Texture2D uvEdge;
     private bool HasFlashlight => flags.Contains("uv_flashlight");
     private bool ReadingLampOn => (readingLamp ?? (readingLamp=FindObjectOfType<RoomLamp>())) != null && readingLamp.IsOn;
 
@@ -43,14 +45,14 @@ public sealed partial class DemoDirector
         yield return door.WaitForPlayer();
         if(!second)
         {
-            Mode="imp_event";movement.HoldDialogueOverview();
+            Mode="imp_event";movement.ResetZoom();SetImpTension(true);
             door.SetOpen(true);
             yield return new WaitForSeconds(.9f);
             door.SetOpen(false);
             yield return new WaitForSeconds(.45f);
             Mode="room";
             yield return taskCycle.Phone.RingNoiseAndWait(()=>Mode="phone_noise",()=>Mode=="room");
-            Mode="imp_event";movement.HoldDialogueOverview();
+            Mode="imp_event";movement.ResetZoom();
             yield return new WaitForSeconds(.35f);
             if(imp!=null)imp.gameObject.SetActive(true);
             yield return new WaitForSeconds(.45f);
@@ -124,15 +126,6 @@ public sealed partial class DemoDirector
     {
         switch(id){case "lantern_map":return "карту";case "newspaper":return "газету";
         case "daughter_letter":return "письмо";case "boy_drawing":return "рисунок";default:return "выписку";}
-    }
-
-    private void DrawRevisionControls()
-    {
-        if(Mode!="room" || dialogue.IsDialogueActive || movement.HasFocus || machine.IsFocused)return;
-        float scale=RoomReadableUi.Scale;
-        if(CurrentClientPaper!=null && RoomReadableUi.PaperButton(new Rect(20*scale,100*scale,245*scale,48*scale),
-            "Посмотреть "+PaperName(CurrentClientPaper)))InspectDocument(CurrentClientPaper);
-
     }
 
     private void AddressMenu()
@@ -216,7 +209,10 @@ public sealed partial class DemoDirector
         if(Event.current.type==EventType.Repaint)
         {
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
-            if(image!=null)PaperCanvas.Draw(sheet,image,area,boardMaterial);
+            if(paperLighting==null)paperLighting=new Material(Resources.Load<Shader>("Demo/UI/PaperLighting"));
+            paperBrightness=Mathf.MoveTowards(paperBrightness,ReadingLampOn?1:.56f,Time.unscaledDeltaTime*1.7f);
+            paperLighting.SetFloat("_Brightness",paperBrightness);
+            if(image!=null)PaperCanvas.Draw(sheet,image,area,paperLighting);
         }
         if(doc.renderText || image==null || doc.error)
         {
@@ -265,23 +261,43 @@ public sealed partial class DemoDirector
     {
         if(beamTexture==null)beamTexture=Resources.Load<Texture2D>("Demo/UI/uv-cursor");
         if(beamTexture==null)return;
-        var previous=GUI.color;GUI.color=new Color(1,1,1,opacity);
-        PaperCanvas.DrawGui(new Rect(at.x-radius,at.y-radius,2*radius,2*radius),beamTexture,viewport);GUI.color=previous;
+        if(uvEdge==null)
+        {
+            const int size=128;uvEdge=new Texture2D(size,size,TextureFormat.RGBA32,false);uvEdge.wrapMode=TextureWrapMode.Clamp;
+            var colors=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float r=new Vector2(x-63.5f,y-63.5f).magnitude/64;
+                float edge=Mathf.Exp(-Mathf.Pow((r-.76f)/.17f,2))*.4f*(1-Mathf.SmoothStep(.83f,1,r));
+                colors[y*size+x]=new Color32(181,115,255,(byte)Mathf.RoundToInt(edge*255));
+            }
+            uvEdge.SetPixels32(colors);uvEdge.Apply(false,true);
+        }
+        var previous=GUI.color;
+        GUI.color=new Color(1,1,1,opacity*.22f);PaperCanvas.DrawGui(new Rect(at.x-radius*1.38f,at.y-radius*1.38f,2.76f*radius,2.76f*radius),beamTexture,viewport);
+        GUI.color=new Color(1,1,1,opacity);PaperCanvas.DrawGui(new Rect(at.x-radius,at.y-radius,2*radius,2*radius),beamTexture,viewport);
+        GUI.color=new Color(1,1,1,opacity*(.88f+.12f*Mathf.Sin(Time.unscaledTime*2.1f)));
+        PaperCanvas.DrawGui(new Rect(at.x-radius*1.2f,at.y-radius*1.2f,2.4f*radius,2.4f*radius),uvEdge,viewport);GUI.color=previous;
+    }
+    private void ToggleFlashlight()
+    {
+        flashlightOn=!flashlightOn;
+        if(boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>(flashlightOn?"RoomAudio/UvIgnite":"RoomAudio/UvExtinguish"),.4f);
     }
     private void DrawReadingTools(Rect area,DemoDocument doc)
     {
         float scale=RoomReadableUi.Scale;
-        if(!HasFlashlight)return;
+        if(!HasFlashlight||string.IsNullOrEmpty(doc.uvPng))return;
         float width=Mathf.Min(Screen.width*.105f,130*scale);
         Rect icon=new Rect(area.xMax+12,area.center.y-width*.7f,width,width*1.4f);
         var texture=PaperTexture(flashlightOn?"Documents/Story/uv_on.png":"Documents/Story/uv_off.png");
+        if(flashlightOn&&Event.current.type==EventType.Repaint)DrawUvBeam(new Vector2(icon.center.x,icon.y+icon.height*.55f),icon.width*.7f,.26f,new Rect(icon.x-45,icon.y-20,icon.width+90,icon.height+40));
         if(texture!=null && Event.current.type==EventType.Repaint)
         {
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
             PaperCanvas.Draw(FitImage(icon,texture.width/(float)texture.height),texture,icon,boardMaterial);
         }
-        if(UiClickAudio.Button(icon,GUIContent.none,GUIStyle.none))
-        {flashlightOn=!flashlightOn;if(flashlightOn&&boardPaperAudio!=null)boardPaperAudio.PlayOneShot(Resources.Load<AudioClip>("RoomAudio/UvIgnite"),.4f);}
+        if(UiClickAudio.Button(icon,GUIContent.none,GUIStyle.none))ToggleFlashlight();
         GUI.Label(new Rect(icon.x-10,icon.yMax+8*scale,icon.width+20,65*scale),flashlightOn?"УФ включён":"УФ-фонарик",ReaderCaption(17*scale));
         string hint=!string.IsNullOrEmpty(doc.uvPng)&&ReadingLampOn?"Выключите свет, чтобы увидеть скрытые чернила":
             !flashlightOn&&!string.IsNullOrEmpty(doc.uvPng)?"Включите фонарик и исследуйте бумагу":"";

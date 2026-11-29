@@ -1,8 +1,13 @@
 User-supplied recordings, 2026-11-29:
 Thunder.mp3 — гром.mp3, original audio stream copied unchanged.
 UvIgnite.mp3 — звук зажигания огня.mp3, original audio stream copied unchanged.
-ConductorBuzz.mp3 — жужание.mp3, original file copied unchanged; flight arrival only, short fades at playback.
-BackgroundScore.mp3 — напряженная музыка.mp3, original file copied unchanged; loop at 9% source volume, master volume still applies.
+ConductorBuzz.mp3 — жужание.mp3, original file copied unchanged; loops throughout the conductor visit; volume follows her visible opacity.
+BackgroundScore.mp3 — напряженная музыка.mp3, original file copied unchanged; loop at 16% source volume, rising to 36% during the first Imp scene, master volume still applies.
 
-UiClick.mp3 — off-button-on-table-lamp.mp3, original file supplied by user; all UI buttons, 32% source level; settings clicks remain audible while audio is paused.
+UiClick.mp3 — off-button-on-table-lamp.mp3, original file supplied by user; 32% source level for UI controls; during dialogue only answer choices make a click, advancing text and navigation stay silent. Settings clicks remain audible while audio is paused outside dialogue.
 DialogueLetter.wav — original synthesized 27 ms muted paper/voice tick, created locally using seeded filtered noise and a 210 Hz tone; no Undertale samples used. Playback limited to 18 ticks/second, letters/digits only; slight voice register changes for characters.
+
+StormAmbience.mp3 — звуки молнии.mp3, original user file; continuous low-volume storm layer (13%).
+Thunder2.mp3 — 93d2a02da772b32.mp3; Thunder3.mp3 — raskaty_groma.mp3; original user recordings, alternate with Thunder.mp3 without immediate repeats; 42% source level, 83% during the Imp disturbance.
+UvExtinguish.mp3 — Затухание пламени — резкое.mp3; original user file, played when the UV lantern is switched off.
+At the Imp blackout all playing sources stop immediately; previously playing loops resume softly after the eyes reopen.

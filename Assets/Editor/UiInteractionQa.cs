@@ -50,7 +50,7 @@ public static class UiInteractionQa
         switch(phase++)
         {
             case 0:
-                var music=(AudioSource)Get(d,"backgroundScore");Check(music.isPlaying&&music.loop&&music.volume<=.10f,"Quiet supplied background music plays and loops");
+                var music=(AudioSource)Get(d,"backgroundScore");Check(music.isPlaying&&music.loop&&music.volume<=.161f,"Quiet supplied background music plays and loops");
                 Mode("room");d.GetComponent<CameraMovement>().enabled=true;
                 guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="lantern"));Flag("lantern_met");Flag("lantern_map");
                 Call(d,"Menu");until=EditorApplication.timeSinceStartup+.5;return;
@@ -97,8 +97,8 @@ public static class UiInteractionQa
             case 15:
                 Check(guest.GetComponents<AudioSource>().Any(a=>a.isPlaying&&a.clip!=null&&a.clip.name=="ConductorBuzz"),"Conductor buzz plays during her flight through the door");until=EditorApplication.timeSinceStartup+1.6;return;
             case 16:
-                Check(!guest.GetComponents<AudioSource>().Any(a=>a.isPlaying&&a.clip!=null&&a.clip.name=="ConductorBuzz"),"Arrival buzz fades out after the entrance");
-                var score=(AudioSource)Get(d,"backgroundScore");Check(score.isPlaying&&score.volume<=.10f,"Background score continues behind other sound effects");
+                Check(guest.GetComponents<AudioSource>().Any(a=>a.isPlaying&&a.loop&&a.clip!=null&&a.clip.name=="ConductorBuzz"),"Flight buzz keeps looping during the visit");
+                var score=(AudioSource)Get(d,"backgroundScore");Check(score.isPlaying&&score.volume<=.161f,"Background score continues behind other sound effects");
                 File.WriteAllText(Path.Combine(Output,"report.txt"),"PASS\n"+string.Join("\n",report));SessionState.SetBool("UiInteractionQa",false);EditorApplication.Exit(0);return;
         }
     }

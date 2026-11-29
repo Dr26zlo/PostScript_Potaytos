@@ -36,6 +36,7 @@ public static class CampaignConfiguration
         {
             if (order == null) continue;
             if (order.questions == null) order.questions = Array.Empty<DemoQuestion>();
+            if (order.followupQuestions == null) order.followupQuestions = Array.Empty<DemoQuestion>();
             if (order.branches == null) order.branches = Array.Empty<DemoBranch>();
             if (order.papers == null) order.papers = Array.Empty<string>();
         }
@@ -118,13 +119,17 @@ public static class CampaignConfiguration
                 Reference(documents, option.document, path + ".options[" + j + "].document");
                 Reference(flags, option.requires, path + ".options[" + j + "].requires");
             }
-            foreach (var question in FlattenQuestions(order.questions))
+            var allQuestions=order.questions.Concat(order.followupQuestions??Array.Empty<DemoQuestion>()).ToArray();
+            Require(allQuestions.All(q=>q!=null),path+".questions","пустой вопрос");
+            var questionIds=Ids(allQuestions.Select(q=>q.id),path+".questions");
+            foreach (var question in allQuestions)
             {
                 Require(question != null, path + ".questions", "пустой вопрос");
                 Reference(documents, question.inspect, path + ".questions.inspect");
                 Reference(documents, question.document, path + ".questions.document");
                 Reference(puzzles, question.action, path + ".questions.action");
                 Reference(flags, question.requires, path + ".questions.requires");
+                foreach(var followup in question.followups??Array.Empty<string>())Reference(questionIds,followup,path+".questions.followups");
             }
             foreach (var branch in order.branches ?? Array.Empty<DemoBranch>())
             {
@@ -149,16 +154,6 @@ public static class CampaignConfiguration
         {
             Reference(documents, puzzle.onCompleteDocument, "puzzles.onCompleteDocument");
             Require(puzzle.rows != null, "puzzles[" + puzzle.id + "].rows", "отсутствуют строки");
-        }
-    }
-
-    private static IEnumerable<DemoQuestion> FlattenQuestions(DemoQuestion[] questions,int depth=0)
-    {
-        Require(depth<=8,"questions.followups","слишком глубокая ветка диалога");
-        foreach(var question in questions??Array.Empty<DemoQuestion>())
-        {
-            Require(question!=null,"questions","пустой вопрос");yield return question;
-            foreach(var followup in FlattenQuestions(question.followups,depth+1))yield return followup;
         }
     }
 

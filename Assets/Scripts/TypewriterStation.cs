@@ -442,7 +442,7 @@ public sealed class TypewriterStation : MonoBehaviour
         if (!confirmedDelivery && recipient is Guest guest && !guest.MatchesOrder(finishedSheets.Peek()))
         {
             pendingRecipient = recipient;
-            return false;
+            ShowDeliveryWarning();return false;
         }
         handingOff = true;
         try
@@ -564,20 +564,18 @@ public sealed class TypewriterStation : MonoBehaviour
         try { TryGiveNextSheet(recipient); }
         finally { confirmedDelivery = false; }
     }
-    private bool DrawDeliveryWarning()
+    public void CancelDeliveryWarning()=>pendingRecipient=null;
+    private void ShowDeliveryWarning()
     {
-        if (pendingRecipient == null) return false;
-        float s = UiScale;
-        var card = new Rect((Screen.width - 570 * s) / 2, (Screen.height - 210 * s) / 2, 570 * s, 210 * s);
-        DrawPaper(tutorialPaper, card);
-        var style = RoomReadableUi.PaperLabel(Mathf.RoundToInt(19 * s));
-        style.wordWrap = true;
-        GUI.Label(new Rect(card.x + 45*s, card.y + 35*s, card.width - 90*s, 85*s),
-            "Есть опечатка или неверный перенос строки. Можно заменить лист и перепечатать или всё равно отдать его клиенту.", style);
-        if (UiClickAudio.Button(new Rect(card.x + 45*s, card.y + 135*s, 230*s, 44*s), "Заменить лист", style)) ResolveDeliveryWarning(false);
-        if (UiClickAudio.Button(new Rect(card.x + 300*s, card.y + 135*s, 230*s, 44*s), "Всё равно отдать", style)) ResolveDeliveryWarning(true);
-        return true;
+        if(dialogueRunner==null)dialogueRunner=FindObjectOfType<DialogueRunner>();
+        if(dialogueRunner==null)return;
+        var node=DemoDirector.Instance!=null?DemoDirector.Instance.Node("Вы","В листе есть опечатка или неверный перенос строки. Заменить лист и перепечатать или всё равно отдать его клиенту?"):ScriptableObject.CreateInstance<DialogueObject>();
+        if(DemoDirector.Instance==null){node.speakerName="Вы";node.dialogueText="В листе есть опечатка или неверный перенос строки. Заменить лист или всё равно отдать его клиенту?";}
+        node.choices.Add(new DialogueChoice{choiceText="Заменить лист",action=()=>{dialogueRunner.EndDialogue();ResolveDeliveryWarning(false);}});
+        node.choices.Add(new DialogueChoice{choiceText="Всё равно отдать",action=()=>{dialogueRunner.EndDialogue();ResolveDeliveryWarning(true);}});
+        dialogueRunner.StartDialogue(node);
     }
+    private bool DrawDeliveryWarning()=>pendingRecipient!=null;
 
     private void DrawLineBreakHint()
     {

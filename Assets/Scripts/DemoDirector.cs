@@ -253,7 +253,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    if(question.followups!=null&&question.followups.Length>0)
    {
     var followup=Node(order.speaker,"Что ещё хочешь узнать?" );
-    foreach(var next in question.followups)if(Available(next.requires))
+    foreach(var next in question.followups.Select(id=>order.followupQuestions.First(q=>q.id==id)))if(Available(next.requires))
     {var chosen=next;followup.choices.Add(Choice(chosen.label,()=>AnswerQuestion(chosen)));}
     dialogue.StartDialogue(followup);return;
    }
@@ -423,9 +423,8 @@ public sealed partial class DemoDirector : MonoBehaviour
    if(RoomReadableUi.PaperButton(new Rect(Screen.width*.35f,Screen.height*.65f,Screen.width*.30f,52*RoomReadableUi.Scale),"Повторить загрузку"))ReloadConfiguration();
    return;
   }
-  DrawRevisionControls();
   if(Mode=="room"&&order!=null&&dialogue.IsDialogueActive&&RoomReadableUi.BackButton())
-  {afterDialogue=null;dialogue.EndDialogue();movement.ResetZoom();return;}
+  {afterDialogue=null;if(machine.HasDeliveryWarning)machine.CancelDeliveryWarning();dialogue.EndDialogue();movement.ResetZoom();return;}
   float s=RoomReadableUi.Scale;var label=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*s));label.wordWrap=true;
   if(Mode=="welcome"){DrawWelcomeScreen();return;}
   if(Mode=="ending"||Mode=="ending_fade"){DrawFinale();return;}
@@ -560,5 +559,5 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   GUI.EndScrollView();
  }
- private void OnDestroy(){if(Instance==this)Instance=null;if(boardMaterial!=null)Destroy(boardMaterial);if(uvReveal!=null)uvReveal.Dispose();foreach(var n in nodes)if(n!=null)Destroy(n);}
+ private void OnDestroy(){if(Instance==this)Instance=null;if(boardMaterial!=null)Destroy(boardMaterial);if(uvReveal!=null)uvReveal.Dispose();if(paperLighting!=null)Destroy(paperLighting);if(uvEdge!=null)Destroy(uvEdge);foreach(var n in nodes)if(n!=null)Destroy(n);}
 }

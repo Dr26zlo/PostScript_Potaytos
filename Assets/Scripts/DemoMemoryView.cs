@@ -117,7 +117,14 @@ public sealed class DemoMemoryView : MonoBehaviour
   bg.rectTransform.anchorMin=Vector2.zero;bg.rectTransform.anchorMax=Vector2.one;bg.rectTransform.offsetMin=bg.rectTransform.offsetMax=Vector2.zero;
   container=RectObject("Область",ui.transform,new Rect(0,0,1280,720));container.anchorMin=container.anchorMax=new Vector2(.5f,.5f);container.pivot=new Vector2(.5f,.5f);container.anchoredPosition=Vector2.zero;
   var oval=Resources.Load<Sprite>("Demo/Memory/white-oval");
-  Picture("Первый слой — белый овал",container,Surface,puzzle.mode=="memory"?oval:null,puzzle.mode=="memory"?Color.white:new Color(.32f,.24f,.16f));
+  if(puzzle.mode=="table")
+  {
+   var table=Picture("Стол для сборки",ui.transform,new Rect(0,0,1280,720),Resources.Load<Sprite>("Demo/UI/puzzle-table"),Color.white);
+   table.transform.SetSiblingIndex(1);
+   table.rectTransform.anchorMin=Vector2.zero;table.rectTransform.anchorMax=Vector2.one;table.rectTransform.offsetMin=table.rectTransform.offsetMax=Vector2.zero;
+   if(table.sprite!=null){var fit=table.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;fit.aspectRatio=table.sprite.rect.width/table.sprite.rect.height;}
+  }
+  else Picture("Первый слой — белый овал",container,Surface,oval,Color.white);
   maskRoot=RectObject("Маска белой области",container,Surface);var maskImage=maskRoot.gameObject.AddComponent<Image>();
   if(puzzle.mode=="memory")
   {
@@ -158,7 +165,6 @@ public sealed class DemoMemoryView : MonoBehaviour
  private Vector2 Pointer(PointerEventData e){RectTransformUtility.ScreenPointToLocalPointInRectangle(container,e.position,null,out Vector2 local);return new Vector2(local.x+640,360-local.y);}
  public void BeginDrag(int index,bool junk,PointerEventData e)
  {
-  if(drag<0&&!junk)DemoDirector.Instance?.PlayPaperSound();
   drag=index;junkDrag=junk;var area=junk?state.junk[index].rect:state.pieces[index].rect;offset=Pointer(e)-area.position;
   foreach(var visual in visuals)if(junk?visual.junk&&visual.index==index:!visual.junk&&state.pieces[visual.index].group==state.pieces[index].group){visual.shadow.transform.SetAsLastSibling();visual.rect.SetAsLastSibling();}
  }
@@ -214,7 +220,7 @@ public sealed class DemoMemoryView : MonoBehaviour
    Vector2 delta=expected-piece.rect.position;if(delta.magnitude>48)continue;
    if(!Allowed(state.pieces.IndexOf(piece),false,delta))continue;
    int old=piece.group,target=other.group;foreach(var member in state.pieces)if(member.group==old){member.rect.position+=delta;member.group=target;}
-   var sound=Resources.Load<AudioClip>("RoomStations/Paper");if(sound!=null)audioSource.PlayOneShot(sound,.5f);
+   var sound=Resources.Load<AudioClip>("RoomStations/Paper");if(puzzle.mode=="table"&&sound!=null)audioSource.PlayOneShot(sound,.5f);
    bool complete=true;foreach(var first in state.pieces)foreach(var part in state.pieces)if((puzzle.mode=="table"||first.row==part.row)&&first.group!=part.group)complete=false;
    if(complete){state.complete=true;DemoDirector.Instance.CompletePuzzle(puzzle);}return true;
   }

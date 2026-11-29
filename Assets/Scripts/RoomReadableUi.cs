@@ -178,7 +178,8 @@ public static class RoomReadableUi
         layout.minHeight = 72; layout.preferredHeight = 72;
         Image paper = button.GetComponent<Image>();
         Button control = button.GetComponent<Button>();
-        UiClickAudio.Hook(control);
+        var choiceLabel=button.GetComponentInChildren<Text>();
+        UiClickAudio.Hook(control,choiceLabel!=null&&choiceLabel.text!="← Назад"&&choiceLabel.text!="Ещё ответы →");
         if (control != null && paper != null)
         {
             var reply=button.GetComponentInChildren<Text>();string asset=reply!=null&&reply.text.Length>48?"answer-wide":button.transform.GetSiblingIndex()%2==0?"answer-short-a":"answer-short-b";

@@ -38,6 +38,7 @@ public sealed class ImpDisturbance : MonoBehaviour
         var rect=(RectTransform)shade.transform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=rect.offsetMax=Vector2.zero;
         black=shade.GetComponent<Image>();black.color=Color.clear;
         lamp.BeginDisturbance();
+        FindObjectOfType<RoomStorm>()?.Strike(true);
         const float duration=3.4f;
         for(float elapsed=0;elapsed<duration;elapsed+=Time.deltaTime)
         {
@@ -55,7 +56,7 @@ public sealed class ImpDisturbance : MonoBehaviour
         }
         black.color=Color.black;
         lamp.BreakForStory(true);if(imp!=null)imp.gameObject.SetActive(false);
-        RestoreTransforms();
+        RestoreTransforms();DemoDirector.Instance?.CutAudioForBlackout();
         yield return new WaitForSeconds(2.4f);
         movement.enabled=true;movement.ResetZoom();movement.BeginWakeBlur();
         var lower=Object.Instantiate(black,black.transform.parent);lower.name="Нижнее веко";
@@ -72,6 +73,7 @@ public sealed class ImpDisturbance : MonoBehaviour
             yield return null;
         }
         Destroy(overlay);overlay=null;active=false;
+        if(DemoDirector.Instance!=null)yield return DemoDirector.Instance.RestoreAudioAfterBlackout();
 
     }
     private void RestoreTransforms()

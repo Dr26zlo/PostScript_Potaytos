@@ -5,8 +5,12 @@ using UnityEngine.UI;
 public static class UiClickAudio
 {
     private static AudioSource source;
-    public static void Play()
+    public static void Play()=>PlayClick(false);
+    private static void PlayAnswer()=>PlayClick(true);
+    private static void PlayClick(bool answer)
     {
+        var dialogue=Object.FindObjectOfType<DialogueRunner>();
+        if(!answer&&dialogue!=null&&dialogue.IsDialogueActive)return;
         if(source==null)
         {
             var root=new GameObject("Звук кнопок интерфейса");Object.DontDestroyOnLoad(root);
@@ -16,10 +20,10 @@ public static class UiClickAudio
         }
         if(source.clip!=null)source.PlayOneShot(source.clip,.32f);
     }
-    public static void Hook(Button button)
+    public static void Hook(Button button,bool answer=false)
     {
         if(button==null)return;
-        button.onClick.RemoveListener(Play);button.onClick.AddListener(Play);
+        button.onClick.RemoveListener(Play);button.onClick.RemoveListener(PlayAnswer);button.onClick.AddListener(answer?PlayAnswer:Play);
     }
     public static bool Button(Rect rect,GUIContent content,GUIStyle style)
     {

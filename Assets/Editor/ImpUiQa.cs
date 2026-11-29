@@ -20,7 +20,7 @@ public static class ImpUiQa
     static Vector3 machineRest,shakeStart;static ImpDisturbance effect;
     static bool sawContract;static float maximumSwing,maximumPropShift;static int flickers;static bool? lastLight;
     static readonly List<string> report=new List<string>();
-    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-polish-nov29");
+    static string Output=>Path.Combine(Path.GetTempPath(),"postscript-gallery-atmosphere");
     static ImpUiQa(){EditorApplication.update+=Tick;Application.logMessageReceived+=(m,t,type)=>{if(type==LogType.Error||type==LogType.Exception)fatal=m+"\n"+t;};}
     public static void Run()
     {
@@ -44,7 +44,7 @@ public static class ImpUiQa
         try
         {
             if(fatal!=null)throw new Exception(fatal);if(start==0)start=EditorApplication.timeSinceStartup;
-            if(EditorApplication.timeSinceStartup-start>180)throw new Exception("Timed out phase "+phase);
+            if(EditorApplication.timeSinceStartup-start>220)throw new Exception("Timed out phase "+phase);
             d=DemoDirector.Instance;if(d==null||Time.frameCount<25||EditorApplication.timeSinceStartup<until)return;
             dialogue=Object.FindObjectOfType<DialogueRunner>();machine=Object.FindObjectOfType<TypewriterStation>();cycle=Object.FindObjectOfType<TaskCycle>();imp=(Transform)Get(d,"imp");
             if(effect!=null&&effect.IsPlaying)
@@ -89,7 +89,7 @@ public static class ImpUiQa
                 d.OpenShelves();until=EditorApplication.timeSinceStartup+.6;return;
             case 2:
                 Check(d.Mode=="shelves"&&((IList)Get(d.GetComponent<CollectedShelfView>(),"rewards")).Count==5,"Shelf screen contains the five earned rewards");
-                Shot("02-shelves");return;
+                Shot("02-gallery-first");phase=32;return;
             case 3:
                 d.GetComponent<CollectedShelfView>().Close();
                 guest=Object.Instantiate(Resources.Load<GameObject>("Demo/Client")).GetComponent<Guest>();Call(d,"ConfigureOrder",guest,d.Content.orders.First(o=>o.id=="lantern"));Flag("lantern_met");
@@ -117,7 +117,9 @@ public static class ImpUiQa
                 if(!cycle.Door.IsWaiting){phase--;return;}
                 Check(!imp.gameObject.activeSelf,"No Imp during initial door knock");cycle.Door.OpenForWaitingGuest();until=EditorApplication.timeSinceStartup+.2;return;
             case 9:
-                Check(((GameObject)Get(cycle.Door,"openDoor")).activeSelf&&!imp.gameObject.activeSelf,"Door opens to an empty corridor");Shot("05-empty-door");return;
+                Check(((GameObject)Get(cycle.Door,"openDoor")).activeSelf&&!imp.gameObject.activeSelf,"Door opens to an empty corridor");
+                Check(!(bool)Get(d.GetComponent<CameraMovement>(),"dialogueOverview"),"Empty doorway leaves mouse camera movement free");
+                Check((bool)Get(d,"impTension")&&((AudioSource)Get(d,"backgroundScore")).volume>.16f,"Empty doorway raises the tense soundtrack");Shot("05-empty-door");return;
             case 10:
                 if(!cycle.Phone.IsRinging){phase--;return;}
                 Check(!((GameObject)Get(cycle.Door,"openDoor")).activeSelf&&!imp.gameObject.activeSelf,"Door closes before phone rings, Imp still absent");
@@ -148,14 +150,17 @@ public static class ImpUiQa
                 shakeStart=Camera.main.transform.position;until=EditorApplication.timeSinceStartup+1;return;
             case 15:
                 Check(effect.IsPlaying&&d.Mode=="imp_event","Room disturbance follows dialogue");
+                var thunder=(AudioSource)Get(d.GetComponent<RoomStorm>(),"audioSource");Check(thunder.isPlaying&&thunder.volume>.8f,"Disturbance begins with louder synchronized thunder");
                 Check(Vector3.Distance(shakeStart,Camera.main.transform.position)>.01f,"Camera shakes during disturbance");Shot("08-room-disturbance");return;
             case 16:
                 if(effect.BlackAlpha<.99f){phase--;return;}
-                Check(!imp.gameObject.activeSelf&&!Object.FindObjectOfType<RoomLamp>().IsOn,"Imp and lamp disappear during hard black frame");Shot("09-black-frame");return;
+                Check(!imp.gameObject.activeSelf&&!Object.FindObjectOfType<RoomLamp>().IsOn,"Imp and lamp disappear during hard black frame");
+                Check(Object.FindObjectsOfType<AudioSource>().All(a=>!a.isPlaying),"All playing sounds cut abruptly at the black frame");Shot("09-black-frame");return;
             case 17:
                 if(effect.IsPlaying||d.Mode!="room"){phase--;return;}
                 Check(d.Flags.Contains("lamp_broken")&&!Object.FindObjectOfType<RoomLamp>().IsOn&&!imp.gameObject.activeSelf,"Fade returns to room with broken lamp and no Imp");
                 Check(Vector3.Distance(machineRest,machine.transform.localPosition)<.001f,"Props restored after shaking");
+                Check(((AudioSource)Get(d,"backgroundScore")).isPlaying&&!((bool)Get(d,"impTension")),"Normal background music returns after waking without Imp tension");
                 Check(Quaternion.Angle(Camera.main.transform.rotation,Quaternion.identity)<.01f,"Camera shake rotation fully restored");
                 Check(maximumSwing>6&&flickers>=6&&maximumPropShift>.01f,"Lamp visibly swings and flickers while props shake");Shot("10-after-imp");return;
             case 18:
@@ -164,7 +169,7 @@ public static class ImpUiQa
                 Check((bool)Get(Object.FindObjectOfType<RoomLamp>(),"retrying"),"Broken lamp attempts to relight");until=EditorApplication.timeSinceStartup+1.6;return;
             case 20:
                 Check(!Object.FindObjectOfType<RoomLamp>().IsOn&&!(bool)Get(Object.FindObjectOfType<RoomLamp>(),"retrying"),"Broken lamp flickers and ends switched off");
-                d.GetComponent<RoomStorm>().Strike();Check(((UnityEngine.Rendering.Universal.Light2D)Get(d.GetComponent<RoomStorm>(),"lightning")).intensity>3,"Thunder starts with a bright window flash");
+                d.GetComponent<RoomStorm>().Strike(true);Check(((UnityEngine.Rendering.Universal.Light2D)Get(d.GetComponent<RoomStorm>(),"lightning")).intensity>3,"Thunder starts with a bright window flash");
                 Shot("11-lightning");until=EditorApplication.timeSinceStartup+.8;return;
             case 21:
                 Check(((UnityEngine.Rendering.Universal.Light2D)Get(d.GetComponent<RoomStorm>(),"lightning")).intensity==0,"Lightning returns to normal window illumination");
@@ -181,7 +186,7 @@ public static class ImpUiQa
             case 24:
                 guest.Interact();until=EditorApplication.timeSinceStartup+1.8;return;
             case 25:
-                Shot("13-new-dialogue-ui");return;
+                Check(guest.GetComponents<AudioSource>().Any(a=>a.clip!=null&&a.clip.name=="ConductorBuzz"&&a.isPlaying&&a.loop),"Conductor buzzing keeps looping while she remains in the room");Shot("13-new-dialogue-ui");return;
             case 26:
                 Clear();Object.DestroyImmediate(guest.gameObject);Set(d,"guest",null);Set(d,"order",null);Mode("room");
                 d.StartCoroutine((IEnumerator)Call(d,"NewImpScene",true));return;
@@ -199,6 +204,15 @@ public static class ImpUiQa
                 d.StartCoroutine((IEnumerator)Call(d,"EndShift"));until=EditorApplication.timeSinceStartup+3;return;
             case 30:
                 Check(d.Mode=="ending"&&(float)Get(d,"finalFade")==1,"Demo fades to black automatically without an end-shift button");Shot("15-finale");return;
+            case 32:
+                Check(d.GetComponent<CollectedShelfView>().Navigate(1),"Gallery accepts navigation to another earned reward");until=EditorApplication.timeSinceStartup+.65;phase=34;return;
+            case 34:
+                Check(d.GetComponent<CollectedShelfView>().SelectedIndex==1,"Gallery slide reaches the next reward");Shot("02b-gallery-next");phase=35;return;
+            case 35:
+                d.GetComponent<CollectedShelfView>().Navigate(-1);until=EditorApplication.timeSinceStartup+.65;phase=36;return;
+            case 36:
+                Check(d.GetComponent<CollectedShelfView>().SelectedIndex==0&&!d.GetComponent<CollectedShelfView>().Navigate(-1),"First gallery page rejects unavailable items");
+                Check(Time.unscaledTime-(float)Get(d.GetComponent<CollectedShelfView>(),"shakeLeft")<.1f,"Unavailable arrow gives a short shake");phase=3;return;
             case 31:
                 File.WriteAllText(Path.Combine(Output,"report.txt"),"PASS\n"+string.Join("\n",report));SessionState.SetBool("ImpUiQa",false);EditorApplication.Exit(0);return;
         }
