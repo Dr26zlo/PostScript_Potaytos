@@ -224,8 +224,10 @@ public sealed partial class DemoDirector : MonoBehaviour
  {
   foreach(var sprite in FindObjectsOfType<SpriteRenderer>())
   {
-   if(sprite.name=="Театральный билет")DemoReward.Attach(sprite.gameObject,"theatre_ticket");
-   if(sprite.name=="Ботинок с травой")DemoReward.Attach(sprite.gameObject,"old_boot");
+   if(sprite.name!="Театральный билет"&&sprite.name!="Ботинок с травой")continue;
+   if(sprite.GetComponent<Collider2D>()==null){var hit=sprite.gameObject.AddComponent<BoxCollider2D>();var bounds=SpriteHit.OpaqueBounds(sprite.sprite);hit.size=bounds.size;hit.offset=bounds.center;}
+   if(sprite.GetComponent<InteractiveObject>()==null)sprite.gameObject.AddComponent<InteractiveObject>();
+   DemoReward.Attach(sprite.gameObject,sprite.name=="Театральный билет"?"theatre_ticket":"old_boot");
   }
  }
  public void InteractGuest()
@@ -295,7 +297,6 @@ public sealed partial class DemoDirector : MonoBehaviour
   });
  }
  private void SelectOrder(DemoOption option){selected=JsonUtility.FromJson<DemoOption>(JsonUtility.ToJson(option));
-  if(order.id=="lantern")selected.text="Пропал колокольчик\n"+LanternPlaces[SelectedLanternPlace]+"\n"+option.text.Split('\n').Last();
   guest.SetExpectedText(selected.text,selected.requiresLineBreak);machine.TakeOrder(guest);dialogue.EndDialogue();movement.ResetZoom();}
  private void UpdatePortraitForLine(DialogueObject node){if(guest!=null&&order!=null)guest.GetComponent<DialoguePortraits>()?.OnLine(node.dialogueText,node.speakerName);}
  private void Portrait(string emotion){if(guest==null||order==null)return;guest.GetComponent<DialoguePortraits>()?.React(emotion);}
@@ -380,7 +381,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   inspected=null;
   viewedPaper=null;
-  Mode=flags.Contains("shift_finished")?"ending":"room";
+  Mode=flags.Contains("shift_finished")&&!freeRoamAfterEnding?"ending":"room";
   movement.enabled=Mode=="room";
   Save();
   var callback=journalReturn;
@@ -438,6 +439,8 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   if(Mode=="room"&&order!=null&&dialogue.IsDialogueActive&&RoomReadableUi.BackButton())
   {afterDialogue=null;if(machine.HasDeliveryWarning)machine.CancelDeliveryWarning();dialogue.EndDialogue();movement.ResetZoom();return;}
+  if(Mode=="room"&&!HasClientDialogue&&movement.HasFocus&&!machine.IsFocused&&RoomReadableUi.BackButton())
+  {afterDialogue=null;dialogue.EndDialogue();movement.ResetZoom();return;}
   float s=RoomReadableUi.Scale;var label=RoomReadableUi.PaperLabel(Mathf.RoundToInt(19*s));label.wordWrap=true;
   if(Mode=="welcome"){DrawWelcomeScreen();return;}
   if(Mode=="ending"||Mode=="ending_fade"){DrawFinale();return;}
@@ -445,7 +448,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   if(Mode=="reward")
   {
    if(RoomReadableUi.BackButton()){CloseReward();return;}
-   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetMouseButtonDown(1))CloseReward();
+   if(Input.GetMouseButtonDown(1))CloseReward();
    return;
   }
   if(wifeMessageActive)
@@ -471,7 +474,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    var doc=Documents.FirstOrDefault(d=>d.id==inspected);
    if(doc==null){inspected=null;return;}
    DrawRevisionDocument(doc,new Rect(Screen.width*.15f,58*s,Screen.width*.70f,Screen.height-152*s));
-   if(RoomReadableUi.BackButton() || (Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape))
+   if(RoomReadableUi.BackButton())
    {
     if(Mode=="document")CloseJournal();
     else{inspected=null;viewedPaper=null;}

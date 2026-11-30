@@ -66,7 +66,7 @@ public sealed class RoomStationsController : MonoBehaviour
         Vector3 world = PointerWorld();
         if (IsOpen)
         {
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) { Close(); return; }
+            if (BookmarkNavigation.ConsumeClick() || Input.GetMouseButtonDown(1)) { Close(); return; }
             if (kind == 2)
             {
                 HoverCards(world);

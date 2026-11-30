@@ -9,7 +9,7 @@ public sealed partial class DemoDirector
     private Material cityMapMaterial;
     private int revealingSite=-1;
     private float revealClock;
-    private const float MapRevealSeconds=6f;
+    private const float MapRevealSeconds=3.4f;
     private bool MapUnlocked(int i)=>results.ContainsKey(MapClients[i]);
     private bool MapRevealed(int i)=>flags.Contains("map_revealed_"+MapClients[i]);
     private void DrawCityMap(Rect sheet,Rect viewport)
@@ -37,6 +37,7 @@ public sealed partial class DemoDirector
         cityMapMaterial.SetVector("_ProgressA",new Vector4(progress[0],progress[1],progress[2],progress[3]));
         cityMapMaterial.SetVector("_ProgressB",new Vector4(progress[4],progress[5],0,0));
         cityMapMaterial.SetFloat("_Brightness",ReadingLampOn?1:.32f);
+        cityMapMaterial.SetFloat("_RevealTime",Time.unscaledTime);
         PaperCanvas.Draw(sheet,foundation,viewport,cityMapMaterial);
     }
     private string MapDiscoveryCaption=>revealingSite>=0?"На бумаге проступает: "+MapSites[revealingSite]+"…":null;

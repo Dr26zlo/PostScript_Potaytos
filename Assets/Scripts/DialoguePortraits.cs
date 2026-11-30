@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The current line chooses intent; a slow second pose adds life to long exchanges.
+// Poses change only when dialogue advances or the player selects a reply.
 public sealed class DialoguePortraits : MonoBehaviour
 {
     private SpriteRenderer body;private Sprite neutral;private StoryPortrait decoration;
-    private string actor,currentKey,line;private float nextShift;private int lineNumber;
+    private string actor,currentKey,line;private int lineNumber;
     private readonly Dictionary<string,Sprite> poses=new Dictionary<string,Sprite>();
     public void Configure(string id)
     {
@@ -15,7 +15,7 @@ public sealed class DialoguePortraits : MonoBehaviour
     {
         if(body==null)return;
         line=text??"";lineNumber++;
-        Apply(Choose(line,speaker));nextShift=Time.unscaledTime+3.4f;
+        Apply(Choose(line,speaker));
     }
     private string Choose(string text,string speaker)
     {
@@ -24,6 +24,7 @@ public sealed class DialoguePortraits : MonoBehaviour
         bool upset=t.Contains("ошиб")||t.Contains("невер")||t.Contains("не тот")||t.Contains("просил")||t.Contains("убрать")||t.Contains("нет…");
         switch(actor)
         {
+            case "lantern":return positive?"lantern-happy":upset?"lantern-angry":lineNumber%3==0?"lantern-happy":"neutral";
             case "conductor":return positive?"conductor_relief":lineNumber%3==0?"neutral":"conductor_confused";
             case "doors":return upset?"keeper_disapproval":lineNumber%3==0?"neutral":"keeper_wary";
             case "letter":return positive||t.Contains("дочь")||t.Contains("дочери")||t.Contains("слад")?"post_sympathy":lineNumber%3==0?"neutral":"post_check";
@@ -32,20 +33,12 @@ public sealed class DialoguePortraits : MonoBehaviour
             default:return "neutral";
         }
     }
-    private void Update()
-    {
-        if(RoomSettingsUI.IsOpen||body==null)return;
-        var dialogue=FindObjectOfType<DialogueRunner>();
-        if(dialogue==null||!dialogue.IsDialogueActive||DemoDirector.Instance.Mode!="room"||Time.unscaledTime<nextShift)return;
-        nextShift=Time.unscaledTime+4.2f;
-        if(currentKey!="neutral")Apply("neutral");else Apply(Choose(line,""));
-    }
     public void React(string emotion)
     {
         if(emotion=="neutral"){Apply("neutral");return;}
-        string key=emotion=="happy"?(actor=="conductor"?"conductor_relief":actor=="duck"?"duck_recognized":actor=="burial"?"boy_hope":actor=="letter"?"post_sympathy":"keeper_wary"):
-            actor=="doors"?"keeper_disapproval":Choose(line,"");
-        Apply(key);nextShift=Time.unscaledTime+4;
+        string key=emotion=="happy"?(actor=="lantern"?"lantern-happy":actor=="conductor"?"conductor_relief":actor=="duck"?"duck_recognized":actor=="burial"?"boy_hope":actor=="letter"?"post_sympathy":"keeper_wary"):
+            actor=="lantern"?"lantern-angry":actor=="doors"?"keeper_disapproval":Choose(line,"");
+        Apply(key);
     }
     private void Apply(string key)
     {
@@ -53,7 +46,7 @@ public sealed class DialoguePortraits : MonoBehaviour
         Sprite sprite=neutral;
         if(key!="neutral"&&!poses.TryGetValue(key,out sprite))
         {
-            var original=Resources.Load<Sprite>("Demo/Art/Poses/"+key);if(original==null)return;
+            var original=Resources.Load<Sprite>(key.StartsWith("lantern-")?"Demo/Art/"+key:"Demo/Art/Poses/"+key);if(original==null)return;
             var bounds=SpriteHit.OpaqueBounds(original);float height=SpriteHit.OpaqueBounds(neutral).size.y;
             sprite=Sprite.Create(original.texture,original.rect,new Vector2(.5f,.5f),bounds.size.y*original.pixelsPerUnit/height,0,SpriteMeshType.FullRect);
             poses[key]=sprite;

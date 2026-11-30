@@ -60,6 +60,7 @@ public sealed partial class DemoDirector
         }
         else
         {
+            SetStandingImp();
             door.SetOpen(true);if(imp!=null)imp.gameObject.SetActive(true);
             yield return new WaitForSeconds(.35f);door.SetOpen(false);
         }
@@ -105,6 +106,21 @@ public sealed partial class DemoDirector
             if(imp!=null)imp.gameObject.SetActive(false);
             movement.ResetZoom();
         }
+    }
+
+    private void SetStandingImp()
+    {
+        if(imp==null)return;
+        var art=Resources.Load<Sprite>("Demo/Art/imp-standing");
+        var body=imp.GetComponent<SpriteRenderer>();if(art==null||body==null)return;
+        // Match the existing room footprint by opaque height and feet, independent of PNG padding.
+        var before=SpriteHit.OpaqueBounds(body.sprite);
+        float bottom=imp.TransformPoint(before.min).y;
+        float height=Mathf.Abs(before.size.y*imp.lossyScale.y);
+        float centre=imp.TransformPoint(before.center).x;
+        body.sprite=art;var after=SpriteHit.OpaqueBounds(art);
+        imp.localScale*=height/Mathf.Max(.001f,Mathf.Abs(after.size.y*imp.lossyScale.y));
+        imp.position+=new Vector3(centre-imp.TransformPoint(after.center).x,bottom-imp.TransformPoint(after.min).y,0);
     }
 
     private void ShowImpContract(Action done)
@@ -156,7 +172,7 @@ public sealed partial class DemoDirector
     {
         if(viewedPaper!=doc.id)
         {
-            viewedPaper=doc.id;documentScroll=Vector2.zero;
+            viewedPaper=doc.id;documentScroll=Vector2.zero;flashlightOn=false;
             if(uvReveal==null)uvReveal=new PaperUvReveal();else uvReveal.Reset();
         }
         flags.Add(doc.id+"_read");
@@ -231,7 +247,7 @@ public sealed partial class DemoDirector
             if(!ReadingLampOn)uvReveal.Draw(sheet,PaperTexture(doc.uvPng),area);
             if(shining)
             {
-                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.35f:.55f,new Rect(0,0,Screen.width,Screen.height));
+                DrawUvBeam(pointer,sheet.width*.17f,ReadingLampOn?.65f:.95f,new Rect(0,0,Screen.width,Screen.height));
             }
             if(shining&&!ReadingLampOn)
             foreach(var secret in doc.secrets??Array.Empty<DemoUvSecret>())
@@ -268,14 +284,14 @@ public sealed partial class DemoDirector
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
                 float r=new Vector2(x-63.5f,y-63.5f).magnitude/64;
-                float edge=Mathf.Exp(-Mathf.Pow((r-.76f)/.17f,2))*.4f*(1-Mathf.SmoothStep(.83f,1,r));
-                colors[y*size+x]=new Color32(181,115,255,(byte)Mathf.RoundToInt(edge*255));
+                float edge=Mathf.Exp(-Mathf.Pow((r-.76f)/.17f,2))*.70f*(1-Mathf.SmoothStep(.83f,1,r));
+                colors[y*size+x]=new Color32(151,40,255,(byte)Mathf.RoundToInt(edge*255));
             }
             uvEdge.SetPixels32(colors);uvEdge.Apply(false,true);
         }
         var previous=GUI.color;
-        GUI.color=new Color(1,1,1,opacity*.22f);PaperCanvas.DrawGui(new Rect(at.x-radius*1.38f,at.y-radius*1.38f,2.76f*radius,2.76f*radius),beamTexture,viewport);
-        GUI.color=new Color(1,1,1,opacity);PaperCanvas.DrawGui(new Rect(at.x-radius,at.y-radius,2*radius,2*radius),beamTexture,viewport);
+        GUI.color=new Color(.72f,.35f,1,opacity*.42f);PaperCanvas.DrawGui(new Rect(at.x-radius*1.38f,at.y-radius*1.38f,2.76f*radius,2.76f*radius),beamTexture,viewport);
+        GUI.color=new Color(.76f,.36f,1,opacity);PaperCanvas.DrawGui(new Rect(at.x-radius,at.y-radius,2*radius,2*radius),beamTexture,viewport);
         GUI.color=new Color(1,1,1,opacity*(.88f+.12f*Mathf.Sin(Time.unscaledTime*2.1f)));
         PaperCanvas.DrawGui(new Rect(at.x-radius*1.2f,at.y-radius*1.2f,2.4f*radius,2.4f*radius),uvEdge,viewport);GUI.color=previous;
     }
@@ -291,7 +307,8 @@ public sealed partial class DemoDirector
         float width=Mathf.Min(Screen.width*.105f,130*scale);
         Rect icon=new Rect(area.xMax+12,area.center.y-width*.7f,width,width*1.4f);
         var texture=PaperTexture(flashlightOn?"Documents/Story/uv_on.png":"Documents/Story/uv_off.png");
-        if(flashlightOn&&Event.current.type==EventType.Repaint)DrawUvBeam(new Vector2(icon.center.x,icon.y+icon.height*.55f),icon.width*.7f,.26f,new Rect(icon.x-45,icon.y-20,icon.width+90,icon.height+40));
+        // Let the soft falloff reach transparency instead of cutting it into a rectangle.
+        if(flashlightOn&&Event.current.type==EventType.Repaint)DrawUvBeam(new Vector2(icon.center.x,icon.y+icon.height*.55f),icon.width*.65f,.12f,new Rect(0,0,Screen.width,Screen.height));
         if(texture!=null && Event.current.type==EventType.Repaint)
         {
             if(boardMaterial==null)boardMaterial=new Material(Resources.Load<Shader>("Demo/UI/OriginalImage"));
@@ -313,21 +330,22 @@ public sealed partial class DemoDirector
     private void DrawLanternMap(Rect sheet)
     {
         float sx=sheet.width/1536,sy=sheet.height/1024;
+        bool selecting=order?.id=="lantern"&&!results.ContainsKey("lantern");
         for(int i=0;i<MapLamps.Length;i++)
         {
             Vector2 point=sheet.position+Vector2.Scale(MapLamps[i],new Vector2(sx,sy));
             var hit=new Rect(point.x-24*sx,point.y-52*sy,48*sx,70*sy);
-            if(i==SelectedLanternPlace)
+            if(selecting&&i==SelectedLanternPlace)
             {
                 RoomReadableUi.HintLight(new Rect(point.x-58*sx,point.y-25*sy-58*sx,116*sx,116*sx));
             }
-            if(order?.id=="lantern"&&flags.Contains("lantern_met")&&UiClickAudio.Button(hit,GUIContent.none,GUIStyle.none))
+            if(selecting&&flags.Contains("lantern_met")&&UiClickAudio.Button(hit,GUIContent.none,GUIStyle.none))
             {
                 for(int j=0;j<MapLamps.Length;j++)flags.Remove("lantern_place_"+j);
                 flags.Add("lantern_place_"+i);flags.Add("lantern_place_selected");Save();
             }
         }
-        string caption=MapDiscoveryCaption??(SelectedLanternPlace<0?"Отметьте фонарь по описанию клиента":"Место: "+LanternPlaces[SelectedLanternPlace]+". Примету выберите в диалоге.");
-        GUI.Label(new Rect(sheet.x,sheet.yMax+8*RoomReadableUi.Scale,sheet.width,42*RoomReadableUi.Scale),caption,ReaderCaption(20*RoomReadableUi.Scale));
+        string caption=MapDiscoveryCaption??(selecting?(SelectedLanternPlace<0?"Отметьте фонарь по описанию клиента":"Место: "+LanternPlaces[SelectedLanternPlace]+". Примету выберите в диалоге."):null);
+        if(!string.IsNullOrEmpty(caption))GUI.Label(new Rect(sheet.x,sheet.yMax+8*RoomReadableUi.Scale,sheet.width,42*RoomReadableUi.Scale),caption,ReaderCaption(20*RoomReadableUi.Scale));
     }
 }

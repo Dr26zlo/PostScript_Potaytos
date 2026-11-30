@@ -215,7 +215,7 @@ public sealed class RoomSettingsUI : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && (Input.GetKeyDown(KeyCode.Escape)||BookmarkNavigation.ConsumeClick())) Close();
+        if (IsOpen && BookmarkNavigation.ConsumeClick()) Close();
         var director=DemoDirector.Instance;
         bool toolbar=director!=null&&director.Mode!="welcome"&&director.Mode!="awakening"&&!director.Mode.StartsWith("ending")&&director.Mode!="imp_event";
         gearRect.gameObject.SetActive(toolbar);shelfRect.gameObject.SetActive(toolbar);

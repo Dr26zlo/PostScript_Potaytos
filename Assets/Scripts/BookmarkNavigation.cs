@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // One physical bookmark for every view, independent of each view's canvas scale.
+[DefaultExecutionOrder(-1000)]
 public sealed class BookmarkNavigation : MonoBehaviour
 {
     private static BookmarkNavigation instance;
@@ -19,6 +20,10 @@ public sealed class BookmarkNavigation : MonoBehaviour
     {
         if(instance==null||Time.frameCount-instance.clickedFrame>1)return false;
         instance.clickedFrame=-10;return true;
+    }
+    private void Update()
+    {
+        if(progress>.01f&&Input.GetKeyDown(KeyCode.Escape))clickedFrame=Time.frameCount;
     }
     private void Awake()
     {
@@ -47,7 +52,7 @@ public sealed class BookmarkNavigation : MonoBehaviour
         progress=Mathf.MoveTowards(progress,show?1:0,Time.unscaledDeltaTime/.3f);
         Rect area=Area;bookmark.sizeDelta=area.size;
         bookmark.anchoredPosition=new Vector2(area.x,Mathf.Lerp(area.height+4,0,Mathf.SmoothStep(0,1,progress)));
-        button.interactable=show&&progress>.7f;
+        button.interactable=progress>.01f;
         bookmark.gameObject.SetActive(progress>0);
     }
     private void OnGUI()

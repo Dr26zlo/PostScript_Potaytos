@@ -47,7 +47,9 @@ public sealed class SteppedRoomClock : MonoBehaviour
         renderer.sprite = sprite; renderer.sortingLayerID = face.sortingLayerID;
         renderer.sortingOrder = face.sortingOrder + order; renderer.sharedMaterial = face.sharedMaterial;
         float tipLength = (sprite.rect.height - sprite.pivot.y) / sprite.pixelsPerUnit;
-        hand.transform.localScale = Vector3.one * (length / Mathf.Max(.01f, tipLength));
+        float scale = length / Mathf.Max(.01f, tipLength);
+        // Widen the thin minute hand without changing its length or axle position.
+        hand.transform.localScale = new Vector3(scale * (order == 2 ? 2.2f : 1.2f), scale, scale);
         return hand.transform;
     }
     private void Update()

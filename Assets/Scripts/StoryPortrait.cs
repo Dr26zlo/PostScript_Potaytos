@@ -40,7 +40,7 @@ public sealed class StoryPortrait : MonoBehaviour
             SpriteHalo.Attach(body,new Vector2(.416f,.323f),new Vector2(h*.085f,h*.065f),new Color(.88f,.12f,.45f,.31f),"Красно-фиолетовый глаз");
             SpriteHalo.Attach(body,new Vector2(.501f,.345f),new Vector2(h*.085f,h*.065f),new Color(.65f,.14f,.95f,.29f),"Фиолетово-красный глаз");
         }
-        if(id=="lantern")SpriteHalo.Attach(body,new Vector2(.55f,.298f),new Vector2(h*.095f,h*.09f),new Color(1,.64f,.20f,.40f),"Тёплое сияние глаза фонарщика");
+        if(id=="lantern")SpriteHalo.Attach(body,new Vector2(.55f,.298f),new Vector2(h*.14f,h*.135f),new Color(1,.66f,.20f,.92f),"Тёплое сияние глаза фонарщика");
         if(id=="conductor")
         {
             var originalParent=transform.parent;
@@ -83,7 +83,11 @@ public sealed class StoryPortrait : MonoBehaviour
             if(sprite!=null){float height=layer.sprite.sprite.bounds.size.y*layer.sprite.transform.localScale.y;layer.sprite.sprite=sprite;layer.sprite.transform.localScale=Vector3.one*height/sprite.bounds.size.y;}
         }
         // A covered face has no floating eye halo; the stars remain independent artwork.
-        foreach(var halo in body.GetComponentsInChildren<SpriteHalo>())if(halo.transform.parent==transform)halo.gameObject.SetActive(key=="neutral");
+        foreach(var halo in body.GetComponentsInChildren<SpriteHalo>(true))if(halo.transform.parent==transform)
+        {
+            halo.gameObject.SetActive(actor=="lantern"||key=="neutral");
+            if(actor=="lantern")halo.SetAnchor(key=="lantern-happy"?new Vector2(.55f,.28f):key=="lantern-angry"?new Vector2(.532f,.29f):new Vector2(.55f,.298f));
+        }
     }
 
     private void LateUpdate()

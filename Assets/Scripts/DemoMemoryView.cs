@@ -18,9 +18,9 @@ public sealed class DemoMemoryView : MonoBehaviour
  private GameObject ui;private RectTransform container,maskRoot;private Text status,progress;
  private Material fieldMaterial;
  private RectTransform worldRoot;private Image animatedRim;private Sprite[] rimFrames;private Vector2 displayedPan,panPointer,panStart;private bool panning;
- private Vector2 WorldSize=>puzzle!=null&&puzzle.layout=="chains"?new Vector2(2600,1600):new Vector2(2300,1400);
+ private Vector2 WorldSize=>puzzle!=null&&puzzle.layout=="chains"?new Vector2(1800,1120):new Vector2(1680,1040);
  private int drag=-1;private bool junkDrag;private Vector2 offset;private Sprite ovalMask;
- private static readonly Rect Surface=new Rect(80,70,1120,580);
+ private Rect Surface=>puzzle!=null&&puzzle.mode=="memory"?new Rect(120,90,1040,540):new Rect(80,70,1120,580);
  public bool IsOpen=>puzzle!=null;
  private void Awake(){audioSource=gameObject.AddComponent<AudioSource>();audioSource.playOnAwake=false;}
  public void Open(DemoPuzzle value,Action onClose)
@@ -36,8 +36,8 @@ public sealed class DemoMemoryView : MonoBehaviour
     state.pan=(Surface.size-WorldSize)*.5f;
     for(int row=0;row<value.rows.Length;row++)for(int col=0;col<value.rows[row].parts.Length;col++)
     {
-     var paper=MakePaper(row,col);var size=new Vector2(205,92);
-     Vector2 home=WorldSize*.5f+new Vector2((col-1)*(205f*224f/240f),(row-1)*(value.layout=="chains"?195:170));
+     var paper=MakePaper(row,col);var size=new Vector2(174,78);
+     Vector2 home=WorldSize*.5f+new Vector2((col-1)*(174f*224f/240f),(row-1)*(value.layout=="chains"?160:145));
      var piece=new Piece{row=row,col=col,group=state.pieces.Count,text=value.rows[row].parts[col],ownsArtwork=true,paper=paper,
       sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f)),home=home};
      piece.rect=ScatterMemory(rng,size,occupied);piece.angle=value.layout=="chains"&&state.pieces.Count%3!=0?90*(1+state.pieces.Count%3):0;
@@ -47,13 +47,13 @@ public sealed class DemoMemoryView : MonoBehaviour
     for(int i=0;i<names.Length;i++)
     {
      var sprite=Resources.Load<Sprite>("Demo/Memory/"+names[i]);if(sprite==null)continue;
-     float aspect=sprite.rect.width/sprite.rect.height;var size=aspect>1?new Vector2(170,170/aspect):new Vector2(135*aspect,135);
+     float aspect=sprite.rect.width/sprite.rect.height;var size=aspect>1?new Vector2(130,130/aspect):new Vector2(104*aspect,104);
      state.junk.Add(new Junk{sprite=sprite,rect=ScatterMemory(rng,size,occupied)});
     }
     foreach(string words in value.layout=="chains"?new[]{"Обычные чернила","Дело закрыто","Имя стёрто","У старого бара","Пустая графа"}:new[]{"Вышел на площади","Пахло дымом","Сухая пыль","Пассажир не выходил","На перроне","Закрытая лавка"})
     {
      var paper=MakePaper(7,state.junk.Count,true);var sprite=Sprite.Create(paper,new Rect(0,0,paper.width,paper.height),new Vector2(.5f,.5f));
-     state.junk.Add(new Junk{sprite=sprite,text=words,rect=ScatterMemory(rng,new Vector2(205,92),occupied)});
+     state.junk.Add(new Junk{sprite=sprite,text=words,rect=ScatterMemory(rng,new Vector2(174,78),occupied)});
     }
     if(DemoDirector.Instance.Flags.Contains(value.id+"_complete"))
     {foreach(var part in state.pieces){part.rect.position=part.home;part.angle=0;part.group=part.row;}state.complete=true;}
@@ -182,7 +182,7 @@ public sealed class DemoMemoryView : MonoBehaviour
    for(int i=0;i<16;i++)
    {
     string key=i%3==0?"frame":i%3==1?"lit-window":"ribbon";
-    Picture("След памяти",worldRoot,new Rect(haze.Next((int)WorldSize.x-250),haze.Next((int)WorldSize.y-220),240,200),Resources.Load<Sprite>("Demo/Memory/"+key),new Color(.55f,.52f,.48f,.10f));
+    Picture("След памяти",worldRoot,new Rect(haze.Next((int)WorldSize.x-250),haze.Next((int)WorldSize.y-220),184,154),Resources.Load<Sprite>("Demo/Memory/"+key),new Color(.55f,.52f,.48f,.10f));
    }
   }
   for(int i=0;i<state.junk.Count;i++)AddVisual(i,true,state.junk[i].sprite);
@@ -205,7 +205,8 @@ public sealed class DemoMemoryView : MonoBehaviour
   string words=junk?state.junk[index].text:state.pieces[index].text;
   if(puzzle.mode!="table"&&!string.IsNullOrEmpty(words))
   {
-   var label=Label("Слова",image.transform,new Rect(13,9,179,74),words,21,RoomReadableUi.Ink);label.resizeTextForBestFit=true;label.resizeTextMinSize=19;label.resizeTextMaxSize=21;
+   var label=Label("Слова",image.transform,new Rect(),words,19,RoomReadableUi.Ink);label.resizeTextForBestFit=true;label.resizeTextMinSize=16;label.resizeTextMaxSize=19;
+   label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;label.rectTransform.offsetMin=new Vector2(11,7);label.rectTransform.offsetMax=new Vector2(-11,-7);
   }
   if(puzzle.mode=="memory"){image.rectTransform.pivot=shadow.rectTransform.pivot=new Vector2(.5f,.5f);}
   visuals.Add(new Visual{rect=image.rectTransform,image=image,shadow=shadow,junk=junk,index=index});
@@ -334,7 +335,7 @@ public sealed class DemoMemoryView : MonoBehaviour
     if(other.row!=piece.row||Mathf.Abs(other.col-piece.col)!=1)continue;
    }
    Vector2 expected=other.rect.position+piece.home-other.home;
-   Vector2 delta=expected-piece.rect.position;if(delta.magnitude>(puzzle.mode=="memory"?29:48))continue;
+   Vector2 delta=expected-piece.rect.position;if(delta.magnitude>(puzzle.mode=="memory"?25:48))continue;
    if(!Allowed(state.pieces.IndexOf(piece),false,delta))continue;
    int old=piece.group,target=other.group;foreach(var member in state.pieces)if(member.group==old){member.rect.position+=delta;member.group=target;}
    var sound=Resources.Load<AudioClip>("RoomStations/Paper");if(puzzle.mode=="table"&&sound!=null)audioSource.PlayOneShot(sound,.5f);

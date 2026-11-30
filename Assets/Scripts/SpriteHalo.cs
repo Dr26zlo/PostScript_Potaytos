@@ -37,6 +37,12 @@ public sealed class SpriteHalo : MonoBehaviour
         effect.halo.sortingLayerID=source.sortingLayerID;effect.halo.sortingOrder=source.sortingOrder+1;
         effect.LateUpdate();
     }
+    public void SetAnchor(Vector2 topLeftUv)
+    {
+        if(source==null||source.sprite==null)return;var sprite=source.sprite;
+        transform.localPosition=new Vector3((topLeftUv.x*sprite.rect.width-sprite.pivot.x)/sprite.pixelsPerUnit,
+            ((1-topLeftUv.y)*sprite.rect.height-sprite.pivot.y)/sprite.pixelsPerUnit,-.005f);
+    }
     private void LateUpdate()
     {
         if(source==null||halo==null)return;
