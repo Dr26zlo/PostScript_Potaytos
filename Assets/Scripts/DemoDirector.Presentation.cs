@@ -14,7 +14,9 @@ public sealed partial class DemoDirector
     private void Update()
     {
         if(RoomSettingsUI.IsOpen||blackoutAudio||backgroundScore==null)return;
-        backgroundScore.volume=Mathf.MoveTowards(backgroundScore.volume,impTension?Mathf.Lerp(.45f,.70f,impEscalation):.16f,Time.unscaledDeltaTime*(impEscalation>0?.16f:.09f));
+        float target=impTension?Mathf.Lerp(.45f,.70f,impEscalation):.16f;
+        if(DialogueRunner.VoiceIsPlaying)target*=.30f;
+        backgroundScore.volume=Mathf.MoveTowards(backgroundScore.volume,target,Time.unscaledDeltaTime*(DialogueRunner.VoiceIsPlaying?.65f:impEscalation>0?.16f:.09f));
     }
     public void CutAudioForBlackout()
     {

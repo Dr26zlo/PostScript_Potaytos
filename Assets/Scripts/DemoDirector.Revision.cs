@@ -154,8 +154,8 @@ public sealed partial class DemoDirector
             node.choices.Add(Choice(address,()=>
             {
                 if(chosen=="Аркадский тупик, дом 13" && flags.Contains("o3_journal_read"))
-                {flags.Add("letter_address_checked");Save();Say(order.speaker,new[]{"Совпало. Теперь письмо ваше. Сначала соберём его, потом напишем ответ."},Menu);}
-                else Say(order.speaker,new[]{"Сверьте с выпиской в архиве. На память адреса я не выдаю."},AddressMenu);
+                {flags.Add("letter_address_checked");Save();Say(order.speaker,new[]{"Совпадает. Письмо порвано, но я сохранила все части."},Menu);}
+                else Say(order.speaker,new[]{"Проверьте свои записи. Без адреса я письмо не отдам."},AddressMenu);
             }));
         }
         node.choices.Add(Choice("Свериться с архивом",OpenClientArchive));

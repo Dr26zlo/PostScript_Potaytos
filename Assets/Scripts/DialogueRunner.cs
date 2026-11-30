@@ -27,17 +27,32 @@ public class DialogueRunner : MonoBehaviour
     private float revealedCharacters;
     private bool revealing;
     private AudioSource letterAudio;private float nextLetterSound;
+    private AudioSource voiceAudio;
+    private static AudioSource activeVoice;
+    private float revealSpeed=110f;
+    public static bool VoiceIsPlaying => activeVoice!=null&&activeVoice.isPlaying;
+
+    // Bind by spoken intent, never by menu index or the player's response order.
+    public static string VoiceResourceFor(string speaker,string text)
+    {
+        if(speaker!="Почтальонша"||string.IsNullOrEmpty(text))return null;
+        string[] starts={"Для вас невручённое письмо.","Совпадает. Письмо порвано,","Проверьте свои записи. Без адреса",
+            "Соберите его. Я не стану гадать,","Ваша дочь. Она просит ответить ей.","Я тоже. Посмотрите, нет ли у вас подсказки.",
+            "Передам ей ваш ответ.","Передам как написано."};
+        for(int i=0;i<starts.Length;i++)if(text.StartsWith(starts[i],System.StringComparison.Ordinal))return "RoomAudio/Postwoman/"+(i+1).ToString("00");
+        return null;
+    }
     private void Update()
     {
         if (RoomSettingsUI.IsOpen) return;
         if(!isDialogueActive||!revealing)return;
-        revealedCharacters+=Time.unscaledDeltaTime*110f;
+        revealedCharacters+=Time.unscaledDeltaTime*revealSpeed;
         int count=Mathf.Min(fullText.Length,Mathf.FloorToInt(revealedCharacters));
         int previousCount=dialogueText.text.Length;
         if(count>previousCount&&Time.unscaledTime>=nextLetterSound)
         {
             bool voiced=false;for(int i=previousCount;i<count;i++)if(char.IsLetterOrDigit(fullText[i])){voiced=true;break;}
-            if(voiced&&letterAudio!=null&&letterAudio.clip!=null)
+            if(voiced&&letterAudio!=null&&letterAudio.clip!=null&&!VoiceIsPlaying)
             {
                 float pitch=currentNode.speakerName=="Кряк"?.83f:currentNode.speakerName=="Имп"?.91f:currentNode.speakerName=="Кондукторша"?1.16f:1f;
                 letterAudio.pitch=pitch+(Time.frameCount%5-2)*.018f;
@@ -58,6 +73,8 @@ public class DialogueRunner : MonoBehaviour
         panelRect = GetComponent<RectTransform>();
         letterAudio=gameObject.AddComponent<AudioSource>();letterAudio.playOnAwake=false;
         letterAudio.clip=Resources.Load<AudioClip>("RoomAudio/DialogueLetter");
+        voiceAudio=gameObject.AddComponent<AudioSource>();voiceAudio.playOnAwake=false;
+        voiceAudio.spatialBlend=0;voiceAudio.loop=false;voiceAudio.priority=16;voiceAudio.volume=.95f;
 
         RoomReadableUi.Configure(this);
         shownPosition = panelRect.anchoredPosition;
@@ -81,6 +98,7 @@ public class DialogueRunner : MonoBehaviour
 
     private void ShowNode(DialogueObject node)
     {
+        StopVoice();
         choicesContainer.gameObject.SetActive(true);
         currentNode = node;
 
@@ -90,6 +108,17 @@ public class DialogueRunner : MonoBehaviour
         choicePage=0;
         DrawChoices();
         fullText=node.dialogueText??"";
+        revealSpeed=110f;
+        string voiceResource=VoiceResourceFor(node.speakerName,fullText);
+        if(voiceResource!=null)
+        {
+            voiceAudio.clip=Resources.Load<AudioClip>(voiceResource);
+            if(voiceAudio.clip!=null)
+            {
+                letterAudio.Stop();activeVoice=voiceAudio;voiceAudio.Play();
+                revealSpeed=Mathf.Clamp(fullText.Length/Mathf.Max(.1f,voiceAudio.clip.length*.9f),12f,110f);
+            }
+        }
         revealedCharacters=0;nextLetterSound=Time.unscaledTime;
         revealing=dialogueText!=null&&fullText.Length>0;
         if(revealing){dialogueText.text="";choicesContainer.gameObject.SetActive(false);}
@@ -151,11 +180,19 @@ public class DialogueRunner : MonoBehaviour
 
     public void EndDialogue()
     {
+        StopVoice();
         isDialogueActive = false;
         choicesContainer.gameObject.SetActive(false);
         MovePanel(hiddenPosition);
         onDialogueEnd?.Invoke();
     }
+
+    private void StopVoice()
+    {
+        if(voiceAudio!=null)voiceAudio.Stop();
+        if(activeVoice==voiceAudio)activeVoice=null;
+    }
+    private void OnDisable(){StopVoice();}
 
     private void MovePanel(Vector2 targetPos)
     {
