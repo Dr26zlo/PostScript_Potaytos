@@ -212,7 +212,7 @@ public sealed partial class DemoDirector
             if(paperLighting==null)paperLighting=new Material(Resources.Load<Shader>("Demo/UI/PaperLighting"));
             paperBrightness=Mathf.MoveTowards(paperBrightness,ReadingLampOn?1:.32f,Time.unscaledDeltaTime*1.7f);
             paperLighting.SetFloat("_Brightness",paperBrightness);
-            if(image!=null)PaperCanvas.Draw(sheet,image,area,paperLighting);
+            if(doc.id=="lantern_map")DrawCityMap(sheet,area);else if(image!=null)PaperCanvas.Draw(sheet,image,area,paperLighting);
         }
         if(doc.renderText || image==null || doc.error)
         {
@@ -304,8 +304,8 @@ public sealed partial class DemoDirector
         if(hint.Length>0)GUI.Label(new Rect(area.x,Screen.height-75*scale,area.width,65*scale),hint,ReaderCaption(20*scale));
     }
 
-    private static readonly Vector2[] MapLamps={new Vector2(593,500),new Vector2(340,493),new Vector2(851,476),new Vector2(848,622),new Vector2(982,375),new Vector2(649,634)};
-    private static readonly string[] LanternPlaces={"Первый фонарь к мосту","Фонарь у моста","Фонарь у пекарни","Фонарь у почты","Фонарь на дальней дороге","Фонарь у развилки"};
+    private static readonly Vector2[] MapLamps={new Vector2(485,408),new Vector2(294,408),new Vector2(965,298),new Vector2(1167,116),new Vector2(503,775),new Vector2(637,599)};
+    private static readonly string[] LanternPlaces={"Первый фонарь на левой ветке","Второй фонарь на левой ветке","Первый фонарь на правой ветке","Дальний фонарь на правой ветке","Нижний фонарь","Фонарь перед развилкой"};
     private int SelectedLanternPlace
     {
         get{for(int i=0;i<MapLamps.Length;i++)if(flags.Contains("lantern_place_"+i))return i;return -1;}
@@ -327,7 +327,7 @@ public sealed partial class DemoDirector
                 flags.Add("lantern_place_"+i);flags.Add("lantern_place_selected");Save();
             }
         }
-        string caption=SelectedLanternPlace<0?"Отметьте фонарь по описанию клиента":"Место: "+LanternPlaces[SelectedLanternPlace]+". Примету выберите в диалоге.";
+        string caption=MapDiscoveryCaption??(SelectedLanternPlace<0?"Отметьте фонарь по описанию клиента":"Место: "+LanternPlaces[SelectedLanternPlace]+". Примету выберите в диалоге.");
         GUI.Label(new Rect(sheet.x,sheet.yMax+8*RoomReadableUi.Scale,sheet.width,42*RoomReadableUi.Scale),caption,ReaderCaption(20*RoomReadableUi.Scale));
     }
 }

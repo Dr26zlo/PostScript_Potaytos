@@ -63,7 +63,7 @@ public sealed partial class DemoDirector : MonoBehaviour
   Instance=this; ReloadConfiguration();
   foreach(var t in FindObjectsOfType<Transform>(true))if(t.name=="Сидящий имп"){imp=t;var r=t.GetComponent<SpriteRenderer>();var art=Resources.Load<Sprite>("Demo/Art/imp");if(r!=null && art!=null){float bottom=r.bounds.min.y;float height=r.bounds.size.y;r.sprite=art;t.localScale*=height/r.bounds.size.y;t.position+=Vector3.up*(bottom-r.bounds.min.y);}imp.gameObject.SetActive(false);}
  }
- private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;InstallRoomKeepsakes();StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
+ private void Start(){dialogue=FindObjectOfType<DialogueRunner>();movement=GetComponent<CameraMovement>();machine=FindObjectOfType<TypewriterStation>();machine.ConfigureCampaign(()=>Mode=="room"&&string.IsNullOrEmpty(ConfigurationError),()=>Content?.tutorial?.lineBreak);memory=gameObject.AddComponent<DemoMemoryView>();shelfView=gameObject.AddComponent<CollectedShelfView>();boardPaperAudio=gameObject.AddComponent<AudioSource>();boardPaperAudio.playOnAwake=false;InstallRoomKeepsakes();StartSoundtrack();dialogue.onDialogueEnd.AddListener(OnDialogueEnd);dialogue.NodeShown+=UpdatePortraitForLine;gameObject.AddComponent<RoomStorm>();guidance=gameObject.AddComponent<DemoGuidance>();movement.enabled=false;if(autoStart){autoStart=false;Begin(false);}}
 
  private void OnDialogueEnd(){movement.ReleaseDialogueOverview();var done=afterDialogue;afterDialogue=null;done?.Invoke();}
  public DialogueObject Node(string who,string text){var n=ScriptableObject.CreateInstance<DialogueObject>();n.speakerName=who;n.dialogueText=text;nodes.Add(n);return n;}
@@ -199,7 +199,7 @@ public sealed partial class DemoDirector : MonoBehaviour
    renderer.sprite=texture;guest.transform.localScale=Vector3.one*(height/texture.bounds.size.y);
    guest.transform.position+=Vector3.up*(bottom-renderer.bounds.min.y+(order.id=="conductor"?originalHeight*.55f:0));
   }
-  guest.gameObject.AddComponent<StoryPortrait>().Configure(order.id);
+  guest.gameObject.AddComponent<StoryPortrait>().Configure(order.id);guest.gameObject.AddComponent<DialoguePortraits>().Configure(order.id);
   if(order.id!="lantern"&&flags.Contains(order.id+"_met")&&order.papers!=null)foreach(var id in order.papers)AddDocument(id);
   guest.DemoInteraction=InteractGuest;guest.DemoSubmission=Submit;
   return string.IsNullOrEmpty(order.reward)?null:FindReward(order.reward);
@@ -297,7 +297,8 @@ public sealed partial class DemoDirector : MonoBehaviour
  private void SelectOrder(DemoOption option){selected=JsonUtility.FromJson<DemoOption>(JsonUtility.ToJson(option));
   if(order.id=="lantern")selected.text="Пропал колокольчик\n"+LanternPlaces[SelectedLanternPlace]+"\n"+option.text.Split('\n').Last();
   guest.SetExpectedText(selected.text,selected.requiresLineBreak);machine.TakeOrder(guest);dialogue.EndDialogue();movement.ResetZoom();}
- private void Portrait(string emotion){if(guest==null||order==null)return;var pose=Resources.Load<Sprite>("Demo/Art/"+order.npc+(emotion=="neutral"?"":"-"+emotion));if(pose!=null)PortraitFocus.SetSprite(guest.transform,pose);}
+ private void UpdatePortraitForLine(DialogueObject node){if(guest!=null&&order!=null)guest.GetComponent<DialoguePortraits>()?.OnLine(node.dialogueText,node.speakerName);}
+ private void Portrait(string emotion){if(guest==null||order==null)return;guest.GetComponent<DialoguePortraits>()?.React(emotion);}
  private bool Submit(string text)
  {
   if(selected==null || guest==null)return false;
@@ -571,5 +572,5 @@ public sealed partial class DemoDirector : MonoBehaviour
   }
   GUI.EndScrollView();
  }
- private void OnDestroy(){if(Instance==this)Instance=null;if(boardMaterial!=null)Destroy(boardMaterial);if(uvReveal!=null)uvReveal.Dispose();if(paperLighting!=null)Destroy(paperLighting);if(uvEdge!=null)Destroy(uvEdge);foreach(var n in nodes)if(n!=null)Destroy(n);}
+ private void OnDestroy(){if(Instance==this)Instance=null;if(boardMaterial!=null)Destroy(boardMaterial);if(uvReveal!=null)uvReveal.Dispose();if(paperLighting!=null)Destroy(paperLighting);if(cityMapMaterial!=null)Destroy(cityMapMaterial);if(uvEdge!=null)Destroy(uvEdge);foreach(var n in nodes)if(n!=null)Destroy(n);}
 }

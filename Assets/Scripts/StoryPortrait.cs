@@ -74,6 +74,18 @@ public sealed class StoryPortrait : MonoBehaviour
         if(flightBuzz.clip!=null)flightBuzz.Play();
     }
 
+    public void SetPoseDecoration(string key)
+    {
+        foreach(var layer in layers)
+        {
+            if(layer.sprite.name!="keeper_keys")continue;
+            var sprite=Resources.Load<Sprite>(key=="keeper_wary"?"Demo/Art/Poses/keeper_keys_wary":"Demo/Art/Story/keeper_keys");
+            if(sprite!=null){float height=layer.sprite.sprite.bounds.size.y*layer.sprite.transform.localScale.y;layer.sprite.sprite=sprite;layer.sprite.transform.localScale=Vector3.one*height/sprite.bounds.size.y;}
+        }
+        // A covered face has no floating eye halo; the stars remain independent artwork.
+        foreach(var halo in body.GetComponentsInChildren<SpriteHalo>())if(halo.transform.parent==transform)halo.gameObject.SetActive(key=="neutral");
+    }
+
     private void LateUpdate()
     {
         if(body==null||decoration==null)return;
